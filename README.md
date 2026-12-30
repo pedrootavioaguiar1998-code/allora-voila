@@ -7,7 +7,7 @@ Aplicativo em português para aprender francês e italiano de viagem em 30 dias,
 ## O que tem
 
 - **30 dias de lições** com as mesmas situações nos dois idiomas: cumprimentar, pedir no café, hotel, trem, farmácia, emergência. São 306 frases em cada idioma, com áudio, pronúncia escrita para brasileiros e revisão espaçada.
-- **Cinema**: duas pessoas conversam em uma cena animada. Primeiro você só escuta, depois responde o que entendeu e então revê com legenda. Há uma cena por dia e uma novelinha de 10 episódios.
+- **Cinema**: duas pessoas conversam em uma cena animada, cada personagem com a sua voz e os seus gestos. Primeiro você só escuta, depois responde o que entendeu e então revê com legenda. Há uma cena por dia e uma novelinha de 10 episódios.
 - **Monte a sua cena**: escolha o lugar, os personagens e o assunto e assista ao diálogo.
 - **Conversa**: você assume um dos papéis do diálogo, em três níveis (escolher, montar ou falar).
 - **Jogos**: francês ou italiano, quanto custa, painel da estação e pares contra o relógio.
@@ -34,7 +34,7 @@ Depois que a página é aberta uma vez com internet, ela também funciona offlin
 
 ## Voz e microfone
 
-- As falas são gravadas e ficam na pasta `som/`, com voz feminina e masculina. Por isso tocam em qualquer aparelho, mesmo sem voz de francês ou italiano instalada.
+- As falas são gravadas e ficam na pasta `som/`. Cada um dos 12 personagens tem uma voz própria em cada idioma, e as frases das lições têm outra. Por isso tocam em qualquer aparelho, mesmo sem voz de francês ou italiano instalada.
 - Só o que não tem gravação (cenas criadas pelo Claude, conversa livre e frases com o seu nome) usa a voz do aparelho.
 - Para usar sem internet, abra **Passaporte > Baixar o áudio para usar sem internet**.
 - O reconhecimento de fala depende do navegador. Onde ele não existe, dá para responder escrevendo.
@@ -53,15 +53,18 @@ Na versão aberta dentro do Claude, a conversa livre acontece no próprio aplica
 | `js/cenas.js` | Personagens, cenas dos dias e a novelinha |
 | `js/extras.js` | Placas, cardápio, papéis da conversa livre, lugares e semanas |
 | `js/arte.js` | Cartazes, cenários e bonecos desenhados em SVG |
+| `js/anima.js` | Movimento dos bonecos: gestos, expressões, passos e boca no ritmo da voz |
 | `js/voz.js` | Fala, escuta e números por extenso |
 | `js/sons.js` | Índice das gravações, gerado por `tools/juntar.py` |
 | `js/app.js` | Progresso, telas e lições |
-| `js/palco.js` | Cinema, montagem de cenas e conversa |
+| `js/palco.js` | Palco e câmera do Cinema, montagem de cenas e conversa |
 | `js/jogos.js` | Jogos e inicialização |
 
 Cada frase é uma linha: `português|francês|como se lê|italiano|como se lê`. Corrija textos à vontade, mas acrescente linhas novas só no fim de cada dia, porque a posição identifica a frase no progresso salvo.
 
-Se mudar uma frase, ela passa a usar a voz do aparelho até ser gravada de novo. Para gravar: liste as falas com `tools/falas.js`, grave com `tools/gravar.py` e junte com `tools/juntar.py`. O começo de cada arquivo explica o uso.
+Se mudar uma frase, ela passa a usar a voz do aparelho até ser gravada de novo. Para gravar: liste as falas com `tools/falas.js`, grave com `tools/gravar.py` e junte com `tools/juntar.py`. O começo de cada arquivo explica o uso, e a voz de cada personagem está em `ELENCO`, dentro de `tools/gravar.py`.
+
+O gesto de cada fala é escolhido pela tradução em português: a lista `SINAIS`, em `js/anima.js`, liga palavras a gestos ("obrigado" faz a mão no peito, uma pergunta em italiano faz a mão em pinça).
 
 Ao publicar uma versão nova, aumente o número de `CACHE` em `sw.js`.
 
@@ -73,4 +76,5 @@ As gravações foram sintetizadas com:
 
 - [Piper](https://github.com/rhasspy/piper), voz *siwis*, treinada com o [SIWIS French Speech Synthesis Database](https://datashare.ed.ac.uk/handle/10283/2353) (CC BY 4.0)
 - [Piper](https://github.com/rhasspy/piper), voz *upmc*, treinada com o [corpus UPMC](https://github.com/marytts/upmc-pierre-data) (CC BY-SA 4.0)
-- [Kokoro](https://github.com/hexgrad/kokoro) 82M, vozes *if_sara*, *im_nicola* e *ff_siwis* (Apache 2.0)
+- [Piper](https://github.com/rhasspy/piper), voz *gilles*, de domínio público (CC0)
+- [Kokoro](https://github.com/hexgrad/kokoro) 82M, com misturas das vozes do modelo (Apache 2.0)
