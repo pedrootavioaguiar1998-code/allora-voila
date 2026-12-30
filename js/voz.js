@@ -16,7 +16,7 @@ const Som = {
   /* pedaços de áudio para as partes de uma fala, ou null se faltar algum. g = personagem; sem ele, a voz das lições.
      Se a fala não foi gravada com esse personagem (cena montada pela pessoa), usa outra voz do mesmo gênero e muda o tom */
   acha(l, g, partes) {
-    const ix = this.indice(), q = ELENCO[g], gen = q ? q.g : 'f', vozes = q ? [g, gen, 'alex' + gen, ...Object.keys(ELENCO).filter(k => ELENCO[k].g == gen)] : ['f'];
+    const ix = this.indice(), q = ELENCO[g], gen = q ? q.g : 'f', vozes = q ? [g, gen, 'alex' + gen, ...Object.keys(ELENCO).filter(k => ELENCO[k].g == gen)] : ['f', 'alexf', 'alexm'];
     for (const v of vozes) { const r = partes.map(t => ix.get(Voz.chave(l, v, t))); if (r.every(Boolean)) { r.tom = v == g || !q ? 1 : q.tom; return r; } }
     return null;
   },
