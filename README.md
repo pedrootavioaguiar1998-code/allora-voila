@@ -10,6 +10,7 @@ Aplicativo em português para aprender francês e italiano de viagem em 30 dias,
 - **Cinema**: duas pessoas conversam em uma cena animada, cada personagem com a sua voz e os seus gestos. Primeiro você só escuta, depois responde o que entendeu e então revê com legenda. Há uma cena por dia e uma novelinha de 10 episódios.
 - **Monte a sua cena**: escolha o lugar, os personagens e o assunto e assista ao diálogo.
 - **Conversa**: você assume um dos papéis do diálogo, em três níveis (escolher, montar ou falar).
+- **Quiz**: cinco perguntas de ouvir e escolher, ou cinco frases para dizer em voz alta. No quiz de fala, as palavras que não deram para entender aparecem sublinhadas. Depois de cada cena do Cinema há um quiz só dela.
 - **Jogos**: francês ou italiano, quanto custa, painel da estação e pares contra o relógio.
 - **Bolso**: todas as frases, placas e cardápio para consultar na viagem, com botão para mostrar em letra grande.
 - **Passaporte**: carimbos por semana, calendário e ajustes.
@@ -35,6 +36,7 @@ Depois que a página é aberta uma vez com internet, ela também funciona offlin
 ## Voz e microfone
 
 - As falas são gravadas e ficam na pasta `som/`. Cada um dos 12 personagens tem uma voz própria em cada idioma, e as frases das lições têm outra. Por isso tocam em qualquer aparelho, mesmo sem voz de francês ou italiano instalada.
+- As gravações já saem em ritmo tranquilo, com as consoantes realçadas. Na velocidade “tranquila” o som toca sem ser esticado, que é quando fica mais nítido.
 - Só o que não tem gravação (cenas criadas pelo Claude, conversa livre e frases com o seu nome) usa a voz do aparelho.
 - Para usar sem internet, abra **Passaporte > Baixar o áudio para usar sem internet**.
 - O reconhecimento de fala depende do navegador. Onde ele não existe, dá para responder escrevendo.
@@ -58,6 +60,7 @@ Na versão aberta dentro do Claude, a conversa livre acontece no próprio aplica
 | `js/sons.js` | Índice das gravações, gerado por `tools/juntar.py` |
 | `js/app.js` | Progresso, telas e lições |
 | `js/palco.js` | Palco e câmera do Cinema, montagem de cenas e conversa |
+| `js/quiz.js` | Quiz rápido, quiz de fala e quiz da cena |
 | `js/jogos.js` | Jogos e inicialização |
 
 Cada frase é uma linha: `português|francês|como se lê|italiano|como se lê`. Corrija textos à vontade, mas acrescente linhas novas só no fim de cada dia, porque a posição identifica a frase no progresso salvo.

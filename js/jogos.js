@@ -12,7 +12,7 @@ const capaJogo = id => ({
   par: `<svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ret(0, 0, 320, 170, 'var(--sup)')}${[[36, 28], [36, 74], [36, 120]].map(([x, y], i) => ret(x, y, 100, 32, '#fff', 8) + ret(x + 14, y + 13, 50 + i * 10, 6, '#20151a', 3) + ret(x + 148, y, 100, 32, 'var(--main)', 8) + ret(x + 162, y + 13, 70 - i * 12, 6, '#fff', 3)).join('')}${lin('M136 44 184 90M136 90 184 136M136 136 184 44', '#20151a', 4)}</svg>`
 })[id];
 function telaJogos() {
-  return `<section class="topo"><h1>Jogos</h1><p>Partidas de um minuto para a fila do banco. Contam como treino do dia.</p></section><section class="faixa jogos">${JOGOS.map(j => { const r = S.rec[j.id + (j.id == 'qual' ? '' : ':' + L())]; return `<button class="jogo" data-a="jogar" data-v="${j.id}">${capaJogo(j.id)}<span><b>${j.t}</b><small>${j.d}</small><em>${r ? `Recorde: ${r} ${j.u}` : 'Ainda sem recorde'}</em></span></button>`; }).join('')}</section>`;
+  return `<section class="topo"><h1>Quiz e jogos</h1><p>Partidas de um minuto para a fila do banco. Contam como treino do dia.</p></section><section class="faixa"><h2>Quiz</h2>${botoesQuiz()}</section><section class="faixa"><h2>Jogos</h2><div class="jogos">${JOGOS.map(j => { const r = S.rec[j.id + (j.id == 'qual' ? '' : ':' + L())]; return `<button class="jogo" data-a="jogar" data-v="${j.id}">${capaJogo(j.id)}<span><b>${j.t}</b><small>${j.d}</small><em>${r ? `Recorde: ${r} ${j.u}` : 'Ainda sem recorde'}</em></span></button>`; }).join('')}</div></section>`;
 }
 /* Preços e anúncios de trem em pedaços: cada pedaço tem uma gravação, e o app junta */
 const CENTAVOS = [20, 50, 80, 90], MINUTOS = [5, 10, 15, 20, 30, 40, 45, 50];

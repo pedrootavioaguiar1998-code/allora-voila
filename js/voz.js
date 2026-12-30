@@ -4,6 +4,8 @@ const TESTE = { fr: 'Bonjour ! Bienvenue en France.', it: 'Buongiorno! Benvenuti
 
 /* Falas gravadas. Cada pacote junta vários MP3 seguidos; SONS (js/sons.js) diz quais falas estão nele e o tamanho de cada uma.
    Um único elemento de áudio toca tudo: o iPhone o libera no primeiro toque, e ele soa mesmo no modo silencioso. */
+/* velocidade em que as gravações já foram feitas: nela o som toca sem ser esticado, que é quando sai mais nítido */
+const RITMO = .9;
 const Som = {
   el: new Audio(), solto: false, pac: {}, ix: null, url: '', env: null,
   tem(l) { return typeof SONS != 'undefined' && Object.keys(SONS).some(p => p.startsWith(l + '-')); },
@@ -37,7 +39,7 @@ const Som = {
   async toca(es, vel, vale, aoComecar) {
     const bs = await Promise.all(es.map(([p, o, n]) => this.busca(p).then(b => new Uint8Array(b, o, n)))); if (!vale()) return;
     const a = this.el, blob = new Blob(bs, { type: 'audio/mpeg' }); URL.revokeObjectURL(this.url); this.url = URL.createObjectURL(blob); this.env = null; blob.arrayBuffer().then(b => this.mede(b));
-    await new Promise((ok, erro) => { a.onended = ok; a.onerror = erro; a.src = this.url; const muda = es.tom && es.tom != 1 && vel > .85; a.preservesPitch = a.webkitPreservesPitch = !muda; a.defaultPlaybackRate = a.playbackRate = muda ? es.tom : vel; /* voz emprestada: mudar a velocidade sem corrigir o tom faz soar como outra pessoa */ a.play().then(() => { this.solto = true; aoComecar?.(); }, erro); });
+    await new Promise((ok, erro) => { a.onended = ok; a.onerror = erro; a.src = this.url; const muda = es.tom && es.tom != 1 && vel > .85; a.preservesPitch = a.webkitPreservesPitch = !muda; a.defaultPlaybackRate = a.playbackRate = muda ? es.tom : vel / RITMO; /* voz emprestada: mudar a velocidade sem corrigir o tom faz soar como outra pessoa */ a.play().then(() => { this.solto = true; aoComecar?.(); }, erro); });
   }
 };
 const SILENCIO = '//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
@@ -136,7 +138,17 @@ const Voz = {
       try { r.start(); } catch { erro('nada'); }
     });
   },
-  paraDeOuvir() { try { this._r?.stop(); } catch {} }
+  paraDeOuvir() { try { this._r?.stop(); } catch {} try { this._g?.(); } catch {} },
+  /* grava até 7 segundos da voz da pessoa e devolve um endereço local; nada sai do aparelho */
+  async gravaMinha(comecou) {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+    try {
+      const r = new MediaRecorder(s), p = []; r.ondataavailable = e => p.push(e.data); const fim = new Promise(ok => r.onstop = ok); r.start(); comecou?.();
+      const t = setTimeout(() => this._g?.(), 7000); this._g = () => { clearTimeout(t); this._g = null; if (r.state != 'inactive') r.stop(); }; await fim;
+      URL.revokeObjectURL(this._eu); return this._eu = URL.createObjectURL(new Blob(p, { type: r.mimeType }));
+    } finally { s.getTracks().forEach(t => t.stop()); }
+  },
+  tocaMinha(url) { this.parar(); this.ritmo = null; const a = Som.el; a.onended = a.onerror = null; a.src = url; a.defaultPlaybackRate = a.playbackRate = 1; a.play().catch(() => {}); }
 };
 
 /* Números por extenso, 0 a 100 */

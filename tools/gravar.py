@@ -16,13 +16,13 @@ acha = lambda nome: glob.glob(f'{MODELOS}/**/{nome}/tokens.txt', recursive=True)
 
 def piper(nome):
     d = acha(nome)
-    m = so.OfflineTtsVitsModelConfig(model=glob.glob(d + '*.onnx')[0], tokens=d + 'tokens.txt', data_dir=d + 'espeak-ng-data')
+    m = so.OfflineTtsVitsModelConfig(model=glob.glob(d + '*.onnx')[0], tokens=d + 'tokens.txt', data_dir=d + 'espeak-ng-data', noise_scale=.4, noise_scale_w=.5)  # menos variação = articulação mais firme
     return so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(vits=m, num_threads=1)))
 
 def kokoro(lang):
     d = acha('kokoro-multi-lang-v1_0')
     m = so.OfflineTtsKokoroModelConfig(model=d + 'model.onnx', voices=VOZES_BIN, tokens=d + 'tokens.txt', data_dir=d + 'espeak-ng-data', lexicon=f'{d}lexicon-us-en.txt,{d}lexicon-zh.txt', lang=lang)
-    return so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(kokoro=m, num_threads=1)))
+    return so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(kokoro=m, num_threads=1), silence_scale=.5))  # pausa de uns 400 ms entre frases
 
 def ouvinte(lang):
     d = acha('sherpa-onnx-whisper-small')
@@ -36,14 +36,15 @@ KOKORO = 'af_alloy af_aoede af_bella af_heart af_jessica af_kore af_nicole af_no
 
 # Quem fala com qual voz. 'siwis' e 'upmc:n' são vozes Piper; {voz: peso} é uma mistura de vozes Kokoro, com a nativa no meio
 # para segurar o sotaque.
-# Cuidado ao trocar: modelos Piper "low" de francês não têm vogal nasal, e "vin" sai como "vais". Depois vêm a velocidade e o tom (<1 = mais grave).
+# Cuidado ao trocar: modelos Piper "low" de francês não têm vogal nasal, e "vin" sai como "vais". Depois vêm o ritmo e o tom (<1 = mais grave).
+# O ritmo já é o que se ouve no app na velocidade "tranquila": lá o som toca sem ser esticado, que é quando sai mais nítido.
 ELENCO = {
-    'fr': {'f': ('siwis', 1, 1), 'm': ('upmc:1', .95, 1),
-           'lia': ('upmc:0', .95, 1), 'camille': ({'ff_siwis': .6, 'bf_isabella': .4}, 1, .98), 'nadia': ({'ff_siwis': .45, 'ef_dora': .55}, .97, .97), 'ines': ({'ff_siwis': .5, 'af_heart': .5}, .91, 1.1), 'morel': ({'ff_siwis': .5, 'af_kore': .5}, .88, .88), 'alexf': ({'ff_siwis': .5, 'if_sara': .5}, .97, 1.05),
-           'theo': ('upmc:1', .95, 1.12), 'luc': ('upmc:1', .95, .94), 'marc': ({'ff_siwis': .5, 'am_onyx': .5}, .95, .76), 'paul': ({'ff_siwis': .5, 'bm_daniel': .5}, .86, .68), 'hugo': ({'ff_siwis': .42, 'em_alex': .58}, .97, .92), 'alexm': ({'ff_siwis': .42, 'pm_alex': .58}, .97, .84)},
-    'it': {'f': ({'if_sara': 1}, 1, 1), 'm': ({'im_nicola': 1}, 1, 1),
-           'lia': ({'if_sara': .6, 'pf_dora': .4}, .97, 1.05), 'camille': ({'if_sara': 1}, .97, .95), 'nadia': ({'if_sara': .5, 'ef_dora': .5}, .97, .92), 'ines': ({'if_sara': .55, 'af_heart': .45}, .97, .98), 'morel': ({'if_sara': .5, 'af_kore': .5}, .88, .86), 'alexf': ({'if_sara': .5, 'bf_isabella': .5}, .97, 1.08),
-           'theo': ({'im_nicola': .5, 'pm_alex': .5}, .97, 1.2), 'luc': ({'im_nicola': 1}, .97, .94), 'marc': ({'im_nicola': .5, 'am_onyx': .5}, .95, .88), 'paul': ({'im_nicola': .5, 'bm_fable': .5}, .87, .9), 'hugo': ({'im_nicola': .5, 'hm_psi': .5}, .97, 1.18), 'alexm': ({'im_nicola': .5, 'am_michael': .5}, .97, 1.04)},
+    'fr': {'f': ('siwis', 0.69, 1), 'm': ('upmc:1', 0.72, 1),
+           'lia': ('upmc:0', 0.71, 1), 'camille': ({'ff_siwis': .6, 'bf_isabella': .4}, 0.82, 0.98), 'nadia': ({'ff_siwis': .45, 'ef_dora': .55}, 0.79, 0.97), 'ines': ({'ff_siwis': .5, 'af_heart': .5}, 0.79, 1.1), 'morel': ({'ff_siwis': .5, 'af_kore': .5}, 0.73, 0.88), 'alexf': ({'ff_siwis': .5, 'if_sara': .5}, 0.81, 1.05),
+           'theo': ('upmc:1', 0.66, 1.12), 'luc': ('upmc:1', 0.7, 0.94), 'marc': ({'ff_siwis': .5, 'am_onyx': .5}, 0.76, 0.82), 'paul': ({'ff_siwis': .5, 'bm_daniel': .5}, 0.69, 0.78), 'hugo': ({'ff_siwis': .42, 'em_alex': .58}, 0.78, 0.92), 'alexm': ({'ff_siwis': .42, 'pm_alex': .58}, 0.78, 0.84)},
+    'it': {'f': ({'if_sara': 1}, 0.8, 1), 'm': ({'im_nicola': 1}, 0.8, 1),
+           'lia': ({'if_sara': .6, 'pf_dora': .4}, 0.8, 1.05), 'camille': ({'if_sara': 1}, 0.78, 0.95), 'nadia': ({'if_sara': .5, 'ef_dora': .5}, 0.78, 0.92), 'ines': ({'if_sara': .55, 'af_heart': .45}, 0.8, 0.98), 'morel': ({'if_sara': .5, 'af_kore': .5}, 0.72, 0.86), 'alexf': ({'if_sara': .5, 'bf_isabella': .5}, 0.83, 1.08),
+           'theo': ({'im_nicola': .5, 'pm_alex': .5}, 0.8, 1.2), 'luc': ({'im_nicola': 1}, 0.78, 0.94), 'marc': ({'im_nicola': .5, 'am_onyx': .5}, 0.77, 0.88), 'paul': ({'im_nicola': .5, 'bm_fable': .5}, 0.72, 0.9), 'hugo': ({'im_nicola': .5, 'hm_psi': .5}, 0.83, 1.18), 'alexm': ({'im_nicola': .5, 'am_michael': .5}, 0.79, 1.04)},
 }
 
 def misturadas():
@@ -59,7 +60,7 @@ def misturadas():
 
 VOZES_BIN, ONDE = misturadas()
 def voz_de(l, q):
-    """(motor, número da voz, velocidade, tom)"""
+    """(motor, número da voz, ritmo, tom)"""
     voz, vel, tom = ELENCO[l][q]
     if isinstance(voz, dict): return pega('k' + l, lambda: kokoro(l)), ONDE[l, q], vel, tom
     nome, _, n = voz.partition(':'); arq = {'siwis': 'siwis-medium', 'upmc': 'upmc-medium'}[nome]
@@ -82,6 +83,35 @@ def apara(a, sr):
     f = min(len(a) // 4, sr // 100); a[:f] *= np.linspace(0, 1, f); a[-f:] *= np.linspace(1, 0, f)
     forte = e[e > e.max() * .1]; return a * min(.12 / np.sqrt((forte ** 2).mean()), .95 / abs(a).max())
 
+# Clareza: aproxima o timbre de cada voz do de uma gravação de estúdio e realça a faixa das consoantes (2,5 a 7,5 kHz).
+FAIXAS = np.array([100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 5500, 7500, 10000])
+ALVO = np.array([-12, 5.5, 10, 9.4, 6.3, 2.3, -5.2, -8.4, -12, -14.4, -11.5, -16])
+CORTE, GANHO = np.array([-12, -7, -6, -5, -5, -5, -4, -3, -3, -3, -3, -3]), np.array([0, 3, 3, 3, 4, 5, 7, 9, 9, 8, 7, 4])
+AMOSTRA = {'fr': ["C'est à droite ou à gauche ?", "Votre passeport, s'il vous plaît.", "Bonsoir ! Une table pour deux ?"], 'it': ["È a destra o a sinistra?", "Il passaporto, per favore.", "Buonasera! Un tavolo per due?"]}
+TIMBRE = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/timbre.json'))  # medido uma vez; apague a linha da voz que trocar
+
+def espectro(a, sr):
+    n = 2048; w = np.hanning(n); x = np.mean([np.abs(np.fft.rfft(a[i:i + n] * w)) ** 2 for i in range(0, len(a) - n, n // 2)], 0); f = np.fft.rfftfreq(n, 1 / sr)
+    d = 10 * np.log10(np.array([x[(f >= c / 1.3) & (f < c * 1.3)].mean() for c in FAIXAS]) + 1e-12); return d - d[2:9].mean()
+
+def ajuste(l, q):
+    if f'{l}-{q}' not in TIMBRE:
+        m, voz, ritmo, tom = voz_de(l, q); r = [m.generate(t, sid=voz, speed=ritmo / tom) for t in AMOSTRA[l]]
+        TIMBRE[f'{l}-{q}'] = np.mean([espectro(apara(np.array(x.samples, np.float32), x.sample_rate), x.sample_rate * tom) for x in r], 0).tolist()
+    return np.clip(ALVO - np.array(TIMBRE[f'{l}-{q}']), CORTE, GANHO)
+
+def aclara(a, sr, db):
+    x = np.fft.rfft(a, len(a) + sr // 4); f = np.fft.rfftfreq(len(a) + sr // 4, 1 / sr); return np.fft.irfft(x * 10 ** (np.interp(np.log(np.maximum(f, 20)), np.log(FAIXAS), db) / 20))[:len(a)]
+
+def gera(motor, d, voz, vel, piper):
+    """áudio da fala. As vozes Piper emendam uma frase na outra, então cada frase é gerada à parte e a pausa entra aqui"""
+    fr = re.findall(r'[^.!?]+[.!?]+\s*', d + ' ') if piper else [d]; som = []
+    for i, x in enumerate(fr):
+        r = motor.generate(x.strip(), sid=voz, speed=vel)
+        if not len(r.samples): return None, 0
+        a = apara(np.array(r.samples, dtype=np.float32), r.sample_rate); som += [a, np.zeros(int(.22 * r.sample_rate), np.float32)] if i < len(fr) - 1 else [a]
+    return apara(np.concatenate(som), r.sample_rate), r.sample_rate
+
 os.makedirs(SAIDA, exist_ok=True)
 falas = json.load(open(FALAS))[PARTE::TOTAL]; notas = []
 for x in falas:
@@ -89,14 +119,16 @@ for x in falas:
     if os.path.exists(meta) and os.path.getsize(mp3): continue
     l, t = x['l'], x['t']; dito = t if t[-1] in '.!?,' else t + '.'; motor, voz, vel, tom = voz_de(l, x['g']); melhor = None
     curto = [t[0].upper() + t[1:] + ' !'] if len(t) < 9 and t[-1] not in '.!?,' else []
-    for n, (d, k) in enumerate([(dito, 1), *((c, 1) for c in curto), (dito, .88), (dito, .78)]):
-        r = motor.generate(d, sid=voz, speed=vel * k)
-        if not len(r.samples): continue
-        a = apara(np.array(r.samples, dtype=np.float32), r.sample_rate); s, ouvido = nota(a, r.sample_rate, t, l)
-        if melhor is None or s > melhor[0] + .03: melhor = (s, ouvido, a, r.sample_rate, n)
-        if s >= .9: break
+    db = ajuste(l, x['g'])
+    for n, (d, k) in enumerate([(dito, 1), *((c, 1) for c in curto), (dito, .92), (dito, 1.12), (dito, .84)]):
+        a, sr = gera(motor, d, voz, vel / tom * k, isinstance(ELENCO[l][x['g']][0], str))
+        if a is None: continue
+        a = aclara(a, round(sr * tom), db); s, ouvido = nota(a, round(sr * tom), t, l)
+        if melhor is None or s > melhor[0] + .03: melhor = (s, ouvido, a, sr, n)
+        if s >= .95: break
     s, ouvido, a, sr, n = melhor
-    filtro = f'aresample={TAXA}' if tom == 1 else f'asetrate={round(sr * tom)},aresample={TAXA},atempo={1 / tom:.4f}'
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-af', filtro, '-c:a', 'libmp3lame', '-b:a', '32k', '-reservoir', '0', '-write_xing', '0', '-id3v2_version', '0', '-map_metadata', '-1', '-f', 'mp3', mp3], input=a.astype(np.float32).tobytes(), check=True)
+    # muda o tom só pela taxa, sem esticar o som, e segura os picos para a fala inteira soar no mesmo volume
+    filtro = f'asetrate={round(sr * tom)},aresample={TAXA},acompressor=threshold=-24dB:ratio=2.2:attack=8:release=90:makeup=1.7,alimiter=limit=.93:attack=2:release=40:level=0'
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-af', filtro, '-c:a', 'libmp3lame', '-b:a', '48k', '-reservoir', '0', '-write_xing', '0', '-id3v2_version', '0', '-map_metadata', '-1', '-f', 'mp3', mp3], input=a.astype(np.float32).tobytes(), check=True)
     json.dump({**x, 'nota': round(s, 3), 'ouvido': ouvido, 'tentativa': n}, open(meta, 'w'), ensure_ascii=False)
 print('parte', PARTE, 'pronta')

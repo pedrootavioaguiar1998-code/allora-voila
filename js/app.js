@@ -95,6 +95,7 @@ const VISTAS = {
       ${sessaoSalva() ? `<button class="cta" data-a="retomar">${ic('play')}Continuar de onde parei</button>` : passo ? `<button class="cta" data-a="${P.find(p => p[0] == passo)[1]}" data-v="${n}">${ic('play')}${passo == 'f' ? 'Começar o dia' : passo == 'a' ? 'Assistir à cena' : 'Fazer o meu papel'}</button>` : `<button class="cta" data-a="verDia" data-v="${Math.min(30, n + 1)}">${ic('vai')}Ir para o dia ${Math.min(30, n + 1)}</button>`}
       <p class="peq">${tot} de 30 dias completos em ${NOME[l]}${sequencia() > 1 ? `, ${sequencia()} dias seguidos treinando` : ''}${faltaV > 0 ? `. Faltam ${faltaV} dias para a viagem` : ''}.</p></div>${cartaz(W[l])}</section>
       <section class="faixa passos">${P.map(([k, a, i, t, sub]) => `<button class="passo${x[k] ? ' feito' : k == passo ? ' vez' : ''}" data-a="${a}" data-v="${n}">${ic(i, 'g')}<span><b>${t}</b><small>${sub}</small></span>${x[k] ? ic('ok', 'g') : ic('vai')}</button>`).join('')}</section>
+      <section class="faixa"><h2>Um quiz de um minuto</h2>${botoesQuiz()}</section>
       <section class="faixa dupla"><div class="rev"><h2>${rev ? `${rev} ${rev == 1 ? 'frase' : 'frases'} para revisar` : 'Revisão em dia'}</h2><p>${rev ? 'Elas voltam na hora em que você está prestes a esquecer. É isso que fixa.' : 'As frases que você aprender voltam aqui em 1, 3, 7, 14 e 30 dias.'}</p>${rev ? `<button class="bot" data-a="revisar">Revisar agora</button>` : ''}</div>
       <div class="dica"><h2>${l == 'fr' ? 'Na França' : 'Na Itália'}</h2><p>${esc(aplica(d['t' + l[0]], l))}</p></div></section>
       <section class="faixa ritmo"><div><h2>Um idioma de cada vez</h2><p>Faça 15 minutos de um pela manhã e 15 do outro à noite. Azul é francês, vermelho é italiano: a cor ajuda a cabeça a não misturar.</p></div>${equilibrio()}<button class="bot claro" data-a="lang" data-v="${o}">Ir para o dia ${proximo(o)} de ${NOME[o]}</button></section>
@@ -261,14 +262,45 @@ function ligaPares(d, l, fim) {
     else { const a = sel; [a, b].forEach(x => x.classList.add('errada')); a.classList.remove('sel'); sel = null; setTimeout(() => [a, b].forEach(x => x.classList.remove('errada')), 500); toca(false); }
   });
 }
-function ligaFala(d, x, l, fim) {
+/* quais palavras da frase certa apareceram no que foi ouvido, na ordem */
+function casaPalavras(dito, certa, l) {
+  const alvo = palavras(certa).flatMap((w, i) => normal(w, l).split(' ').filter(Boolean).map(p => [p, i])), ouv = normal(dito, l).split(' ').filter(Boolean), igual = (a, b) => a == b || a.length > 3 && parecido(a, b, l) >= .7;
+  const M = Array.from({ length: alvo.length + 1 }, () => new Array(ouv.length + 1).fill(0));
+  for (let i = alvo.length - 1; i >= 0; i--) for (let j = ouv.length - 1; j >= 0; j--) M[i][j] = igual(alvo[i][0], ouv[j]) ? 1 + M[i + 1][j + 1] : Math.max(M[i + 1][j], M[i][j + 1]);
+  const n = {}, t = {}; let i = 0, j = 0; alvo.forEach(([, k]) => t[k] = (t[k] || 0) + 1);
+  while (i < alvo.length && j < ouv.length) if (igual(alvo[i][0], ouv[j]) && M[i][j] == 1 + M[i + 1][j + 1]) { n[alvo[i][1]] = (n[alvo[i][1]] || 0) + 1; i++; j++; } else M[i + 1][j] >= M[i][j + 1] ? i++ : j++;
+  return palavras(certa).map((w, k) => [w, (n[k] || 0) >= (t[k] || 1) / 2]);
+}
+/* fala com correção. fim(certo, pulou). g = voz do modelo */
+function ligaFala(d, x, l, fim, g = 'f') {
   const z = $('.falar', d); let tent = 0;
-  const semMic = () => { z.innerHTML = `<p class="aj">Microfone indisponível aqui. Diga a frase em voz alta e compare com o áudio.</p>`; rodape(d, '', 'Já falei', () => { conta(l); fim(true, false); }); };
+  const pinteDito = t => `<p class="ouvi" lang="${l}">${casaPalavras(t, x.t, l).map(([w, ok]) => `<span class="${ok ? 's' : 'n'}">${esc(w)}</span>`).join(' ')}</p>`, aMostra = () => !$('.oculto', d);
+  /* sem reconhecimento de fala: a pessoa grava, compara com o modelo e decide */
+  const semMic = () => {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { z.innerHTML = `<p class="aj">Microfone indisponível aqui. Diga a frase em voz alta e compare com o áudio.</p>`; return rodape(d, '', 'Já falei', () => { conta(l); fim(true, false); }); }
+    z.innerHTML = `<button class="micro" aria-label="Gravar a minha voz">${ic('mic')}</button><p class="aj" aria-live="polite">Este aparelho não corrige a fala. Grave a sua voz e compare com o modelo.</p>`; rodape(d, '', 'Pular', () => fim(false, true), false, true);
+    const m = $('.micro', z), aj = $('.aj', z);
+    m.onclick = async () => {
+      if (m.classList.contains('on')) return Voz.paraDeOuvir(); Voz.parar(); m.classList.add('on');
+      try { const url = await Voz.gravaMinha(() => { aj.textContent = 'Gravando. Toque para parar.'; }); if (!document.contains(d) || d.dataset.fim) return; compara(url); }
+      catch { if (document.contains(d)) { m.remove(); aj.textContent = 'O microfone está bloqueado. Diga a frase em voz alta e compare com o áudio.'; rodape(d, '', 'Já falei', () => { conta(l); fim(true, false); }); } }
+    };
+  };
+  const compara = url => {
+    $('.oculto', d)?.classList.remove('oculto');
+    z.innerHTML = `<div class="acoes c"><button class="bot claro" id="g-eu">${ic('play')}Minha voz</button><button class="bot claro" id="g-ele">${ic('som')}Modelo</button><button class="bot claro" id="g-re">${ic('mic')}Gravar de novo</button></div>`;
+    $('#g-eu', z).onclick = () => Voz.tocaMinha(url); $('#g-ele', z).onclick = () => Voz.falar(x.t, l, { vel: S.cfg.vel, g }); $('#g-re', z).onclick = semMic; Voz.tocaMinha(url);
+    const r = $('.rod', d); r.className = 'rod par'; r.innerHTML = '<p>Ficou parecido?</p><div class="acoes"><button class="bot claro">Ainda não</button><button class="bot">Ficou bom</button></div>'; const [nao, sim] = $$('button', r); nao.onclick = () => fim(false); sim.onclick = () => fim(true);
+  };
   if (!Voz.podeOuvir) return semMic();
-  const pinta = t => { z.innerHTML = `<button class="micro">${ic('mic')}</button><p class="aj" aria-live="polite">${t}</p>`; $('.micro', z).setAttribute('aria-label', 'Falar'); $('.micro', z).onclick = async () => {
+  const pinta = (t, dito) => { z.innerHTML = `${dito && aMostra() ? pinteDito(dito) : ''}<button class="micro">${ic('mic')}</button><p class="aj" aria-live="polite">${t}</p>`; $('.micro', z).setAttribute('aria-label', 'Falar'); $('.micro', z).onclick = async () => {
     const m = $('.micro', z), a = $('.aj', z); if (m.classList.contains('on')) return Voz.paraDeOuvir(); m.classList.add('on'); a.textContent = 'Pode falar...';
-    try { const alts = await Voz.ouvir(l, t => { a.textContent = t; }); const n = Math.max(...alts.map(t => parecido(t, x.t, l))); tent++; if (!document.contains(d) || d.dataset.fim) return; if (n >= .68) { z.innerHTML = `<p class="aj">Ouvi: “${esc(alts[0])}”</p>`; fim(true); } else if (tent >= 3) { z.innerHTML = `<p class="aj">Ouvi: “${esc(alts[0])}”. Essa volta na revisão.</p>`; fim(false); } else pinta(`Ouvi: “${esc(alts[0])}”. Tente de novo, mais devagar.`); }
-    catch (e) { if (!document.contains(d)) return; e == 'bloqueado' ? semMic() : pinta('Não ouvi nada. Toque e fale perto do microfone.'); }
+    try {
+      const alts = await Voz.ouvir(l, t => { a.textContent = t; }), [n, dito] = alts.map(t => [parecido(t, x.t, l), t]).sort((a, b) => b[0] - a[0])[0]; tent++; if (!document.contains(d) || d.dataset.fim) return;
+      if (n >= .68) { z.innerHTML = pinteDito(dito) + `<p class="aj">${n > .92 ? 'Entendi tudo.' : 'Deu para entender. Capriche nas palavras sublinhadas.'}</p>`; fim(true); }
+      else if (tent >= 3) { z.innerHTML = pinteDito(dito) + `<p class="aj">Ouvi: “${esc(dito)}”. ${x.id ? 'Essa volta na revisão.' : ''}</p>`; fim(false); }
+      else pinta(`Ouvi: “${esc(dito)}”. Tente de novo, mais devagar.`, dito);
+    } catch (e) { if (!document.contains(d)) return; e == 'bloqueado' ? semMic() : pinta('Não ouvi nada. Toque e fale perto do microfone.'); }
   }; };
   pinta('Toque no microfone e fale.'); rodape(d, '', 'Pular', () => fim(false, true), false, true);
 }

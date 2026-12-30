@@ -104,6 +104,13 @@ kbd{font:600 14px Jost,sans-serif;width:24px;height:24px;border-radius:7px;borde
 @keyframes abre{from{clip-path:circle(0 at 50% 55%)}to{clip-path:circle(75% at 50% 55%)}}@keyframes chega{from{transform:translateX(-840px)}}@keyframes taxi{from{transform:translateX(-70px)}to{transform:translateX(330px)}}@keyframes voa{from{transform:translate(-120px,110px)}to{transform:translate(900px,40px)}}@keyframes asa{from{scale:1 1}to{scale:1 .25}}@keyframes vapor{from{transform:translateY(4px);opacity:0}40%{opacity:1}to{transform:translateY(-8px);opacity:0}}@keyframes nuvem{to{transform:translateX(46px)}}@keyframes corre{from{transform:translateX(-60px) scale(1.2)}to{transform:translateX(-110px) scale(1.2)}}@keyframes treme{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}@keyframes pulsa{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--main) 25%,transparent)}}
 .cartaz *,.mini *,.rosto *{animation:none!important}
 @media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+.quizes{display:grid;gap:10px}.quizes .passo{background:var(--tom)}.quizes .passo>.ic:first-child{color:var(--mt)}@media(min-width:640px){.quizes{grid-template-columns:1fr 1fr}}
+.faixa>.jogos{padding-inline:0}
+.ped:focus{outline:0}.quiz .rod.bom p,.quiz .rod.mal p{color:inherit}.rod.par{flex-direction:column;align-items:stretch;gap:8px;text-align:center}.rod.par .acoes{flex-wrap:nowrap;justify-content:center}.rod.par .bot{flex:1;max-width:220px}
+.q-quem{display:grid;justify-items:center;gap:4px}.q-quem .rosto{width:104px;height:104px;border-radius:50%}.q-quem b{color:var(--mt);font-size:18px}.q-antes{font-size:clamp(22px,5vw,30px);line-height:1.25;font-weight:600;text-wrap:balance}
+.quiz .sons{justify-content:center}.quiz .roteiro{text-align:start}.q-nota{font-size:26px;font-weight:600}.q-nota b{font-size:96px;line-height:1;font-weight:800;color:var(--mt)}
+.frase.sim>.ic{color:var(--bom)}.frase.nao>.ic{color:light-dark(#b3261e,#ffb4a9)}
+.ouvi{font-size:24px;font-weight:600;line-height:1.35}.ouvi .s{color:var(--bom)}.ouvi .n{color:light-dark(#b3261e,#ffb4a9);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
 @media(max-width:560px){.ctrl i{display:block;flex-basis:100%}.faixa h2{font-size:22px}#marca{font-size:19px}#troca button{padding:0 11px;font-size:15px}#topo{gap:6px;padding-inline:12px 8px}.rod .bot{min-width:116px}.legenda{min-height:76px}}
 
 @media(max-width:380px){#marca{font-size:clamp(14px,4.4vw,16px)}#troca button{padding:0 8px;font-size:14px}}

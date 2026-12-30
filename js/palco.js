@@ -105,7 +105,7 @@ function assistir(c) {
   async function roda() {
     const tk = ++est.tk; est.toca = true; $('.palco', d).classList.add('roda'); if (est.fase == 'pronto') est.fase = 'vendo'; if (est.i >= c.linhas.length) est.i = 0; botoes(); if (est.fase == 'vendo') ab.innerHTML = '';
     if (!entrou) { entrou = true; await P.entra(); if (tk != est.tk) return; await espera(250); }
-    while (est.i < c.linhas.length) { if (tk != est.tk) return; const ln = c.linhas[est.i]; est.ln = ln; legenda(ln); await P.fala(ln, { vel: est.vel }); if (tk != est.tk) return; est.i++; await espera(380); }
+    while (est.i < c.linhas.length) { if (tk != est.tk) return; const ln = c.linhas[est.i]; est.ln = ln; legenda(ln); await P.fala(ln, { vel: est.vel }); if (tk != est.tk) return; est.i++; await espera(560); }
     if (tk != est.tk) return; est.toca = false; $('.palco', d).classList.remove('roda'); P.final(); legenda(); botoes();
     if (est.fase == 'vendo') { est.fase = 'perg'; perguntas(0, 0); }
   }
@@ -123,7 +123,7 @@ function assistir(c) {
   function resultado(certas) {
     est.fase = 'fim'; if (c.chave) marcaDia(c.chave[0], l, c.chave[1], { a: 1 }); salva(); est.leg = Math.max(est.leg, 1); botoes();
     const T = c.perg.length, prox = c.chave?.[0] == 'nov' && c.chave[1] < NOVELA.length;
-    ab.innerHTML = `<h2 class="ped">${certas == T ? 'Você entendeu tudo.' : `Você acertou ${certas} de ${T}.`} ${certas == T ? 'Agora confira cada fala.' : 'Leia as falas e assista de novo com legenda.'}</h2><div class="acoes">${c.chave?.[0] == 'dia' ? `<button class="bot" data-a="papelDia" data-v="${c.chave[1]}">${ic('fala')}Agora é a minha vez</button>` : prox ? `<button class="bot" data-a="assistirNov" data-v="${c.chave[1] + 1}">${ic('vai')}Próximo episódio</button>` : ''}<button class="bot claro" data-a="fechar">Concluir</button></div>
+    ab.innerHTML = `<h2 class="ped">${certas == T ? 'Você entendeu tudo.' : `Você acertou ${certas} de ${T}.`} ${certas == T ? 'Agora confira cada fala.' : 'Leia as falas e assista de novo com legenda.'}</h2><div class="acoes">${c.chave?.[0] == 'dia' ? `<button class="bot" data-a="papelDia" data-v="${c.chave[1]}">${ic('fala')}Agora é a minha vez</button>` : prox ? `<button class="bot" data-a="assistirNov" data-v="${c.chave[1] + 1}">${ic('vai')}Próximo episódio</button>` : ''}${c.chave && /dia|nov/.test(c.chave[0]) ? `<button class="bot claro" data-a="quizCena" data-v="${c.chave.join('.')}">${ic('quiz')}Quiz da cena</button>` : ''}<button class="bot claro" data-a="fechar">Concluir</button></div>
       <div class="roteiro">${c.linhas.map((ln, i) => `<div class="frase"><button class="tocar" data-ln="${i}" aria-label="Ouvir">${ic('som')}</button><div><small>${esc(ln.q == 'A' ? c.na : c.nb)}</small><b lang="${l}">${esc(ln.t)}</b><span>${esc(ln.pt)}</span></div></div>`).join('')}</div>`;
     $$('[data-ln]', ab).forEach(b => b.onclick = () => { if (est.toca) para(); P.fala(c.linhas[b.dataset.ln], { vel: est.vel }).then(() => P.camera()); });
   }
