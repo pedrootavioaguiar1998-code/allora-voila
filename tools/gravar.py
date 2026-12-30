@@ -2,7 +2,7 @@
 
 Uso: python tools/gravar.py falas.json PASTA_DOS_MODELOS PASTA_DE_SAIDA [parte total]
 Modelos: baixe e descompacte na mesma pasta, das versões "tts-models" e "asr-models" de github.com/k2-fsa/sherpa-onnx:
-  vits-piper-fr_FR-siwis-medium, vits-piper-fr_FR-upmc-medium, vits-piper-fr_FR-gilles-low, kokoro-multi-lang-v1_0, sherpa-onnx-whisper-small
+  vits-piper-fr_FR-siwis-medium, vits-piper-fr_FR-upmc-medium, kokoro-multi-lang-v1_0, sherpa-onnx-whisper-small
 Precisa de ffmpeg e de: pip install "sherpa-onnx<2" numpy num2words
 """
 import difflib, glob, json, os, re, subprocess, sys, unicodedata
@@ -35,11 +35,12 @@ def pega(chave, faz):
 KOKORO = 'af_alloy af_aoede af_bella af_heart af_jessica af_kore af_nicole af_nova af_river af_sarah af_sky am_adam am_echo am_eric am_fenrir am_liam am_michael am_onyx am_puck am_santa bf_alice bf_emma bf_isabella bf_lily bm_daniel bm_fable bm_george bm_lewis ef_dora em_alex ff_siwis hf_alpha hf_beta hm_omega hm_psi if_sara im_nicola'.split() + ['x'] * 5 + ['pf_dora', 'pm_alex', 'pm_santa']
 
 # Quem fala com qual voz. 'siwis' e 'upmc:n' são vozes Piper; {voz: peso} é uma mistura de vozes Kokoro, com a nativa no meio
-# para segurar o sotaque. Depois vêm a velocidade e o tom (<1 = mais grave).
+# para segurar o sotaque.
+# Cuidado ao trocar: modelos Piper "low" de francês não têm vogal nasal, e "vin" sai como "vais". Depois vêm a velocidade e o tom (<1 = mais grave).
 ELENCO = {
     'fr': {'f': ('siwis', 1, 1), 'm': ('upmc:1', .95, 1),
            'lia': ('upmc:0', .95, 1), 'camille': ({'ff_siwis': .6, 'bf_isabella': .4}, 1, .98), 'nadia': ({'ff_siwis': .45, 'ef_dora': .55}, .97, .97), 'ines': ({'ff_siwis': .6, 'af_heart': .4}, .97, .97), 'morel': ({'ff_siwis': .5, 'af_kore': .5}, .88, .88), 'alexf': ({'ff_siwis': .5, 'if_sara': .5}, .97, 1.05),
-           'theo': ('upmc:1', .95, 1.06), 'luc': ('gilles', 1, 1.12), 'marc': ('upmc:1', .92, .85), 'paul': ('gilles', .92, .93), 'hugo': ({'ff_siwis': .42, 'em_alex': .58}, .97, .92), 'alexm': ({'ff_siwis': .42, 'pm_alex': .58}, .97, .84)},
+           'theo': ('upmc:1', .95, 1.12), 'luc': ('upmc:1', .95, .94), 'marc': ({'ff_siwis': .5, 'am_onyx': .5}, .95, .76), 'paul': ({'ff_siwis': .5, 'bm_daniel': .5}, .86, .68), 'hugo': ({'ff_siwis': .42, 'em_alex': .58}, .97, .92), 'alexm': ({'ff_siwis': .42, 'pm_alex': .58}, .97, .84)},
     'it': {'f': ({'if_sara': 1}, 1, 1), 'm': ({'im_nicola': 1}, 1, 1),
            'lia': ({'if_sara': .6, 'pf_dora': .4}, .97, 1.05), 'camille': ({'if_sara': 1}, .97, .95), 'nadia': ({'if_sara': .5, 'ef_dora': .5}, .97, .92), 'ines': ({'if_sara': .55, 'af_heart': .45}, .97, .98), 'morel': ({'if_sara': .5, 'af_kore': .5}, .88, .86), 'alexf': ({'if_sara': .5, 'bf_isabella': .5}, .97, 1.08),
            'theo': ({'im_nicola': .5, 'pm_alex': .5}, .97, 1.2), 'luc': ({'im_nicola': 1}, .97, .94), 'marc': ({'im_nicola': .5, 'am_onyx': .5}, .95, .88), 'paul': ({'im_nicola': .5, 'bm_fable': .5}, .87, .9), 'hugo': ({'im_nicola': .5, 'hm_psi': .5}, .97, 1.18), 'alexm': ({'im_nicola': .5, 'am_michael': .5}, .97, 1.04)},
@@ -61,7 +62,7 @@ def voz_de(l, q):
     """(motor, número da voz, velocidade, tom)"""
     voz, vel, tom = ELENCO[l][q]
     if isinstance(voz, dict): return pega('k' + l, lambda: kokoro(l)), ONDE[l, q], vel, tom
-    nome, _, n = voz.partition(':'); arq = {'siwis': 'siwis-medium', 'upmc': 'upmc-medium', 'gilles': 'gilles-low'}[nome]
+    nome, _, n = voz.partition(':'); arq = {'siwis': 'siwis-medium', 'upmc': 'upmc-medium'}[nome]
     return pega(nome, lambda: piper(f'vits-piper-fr_FR-{arq}')), int(n or 0), vel, tom
 
 def simples(t, l):

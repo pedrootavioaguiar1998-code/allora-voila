@@ -76,5 +76,4 @@ As gravações foram sintetizadas com:
 
 - [Piper](https://github.com/rhasspy/piper), voz *siwis*, treinada com o [SIWIS French Speech Synthesis Database](https://datashare.ed.ac.uk/handle/10283/2353) (CC BY 4.0)
 - [Piper](https://github.com/rhasspy/piper), voz *upmc*, treinada com o [corpus UPMC](https://github.com/marytts/upmc-pierre-data) (CC BY-SA 4.0)
-- [Piper](https://github.com/rhasspy/piper), voz *gilles*, de domínio público (CC0)
 - [Kokoro](https://github.com/hexgrad/kokoro) 82M, com misturas das vozes do modelo (Apache 2.0)
