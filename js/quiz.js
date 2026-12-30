@@ -9,8 +9,8 @@ const deCena = (c, ln) => ({ t: ln.t, pt: ln.pt, g: vozDe(c, ln.q), nome: ln.q =
 const deFrase = (l, id) => ({ id, t: F[l][id].t, pt: F[l][id].pt, g: 'f' });
 /* fala da pessoa do lugar e a resposta que vem logo depois */
 const trocasDe = c => c.linhas.slice(1).map((r, i) => ({ c, a: c.linhas[i], r })).filter(({ a, r }) => a.q == 'B' && r.q == 'A' && palavras(r.t).length > 1);
-/* opções erradas: nunca iguais à certa, nem no texto nem na tradução */
-const erradas = (x, pool, n) => { const v = new Set([x.t, x.pt]), o = []; for (const y of mist(pool)) { if (o.length >= n) break; if (v.has(y.t) || v.has(y.pt)) continue; v.add(y.t); v.add(y.pt); o.push(y); } return o; };
+/* opções erradas: nunca iguais à certa, e sem tradução quase igual, para não haver duas respostas boas */
+const erradas = (x, pool, n) => { const v = new Set([x.t, x.pt]), o = []; for (const y of mist(pool)) { if (o.length >= n) break; if (v.has(y.t) || v.has(y.pt) || parecido(y.pt, x.pt, 'fr') > .55) continue; v.add(y.t); v.add(y.pt); o.push(y); } return o; };
 const semPonto = w => w.replace(/[.,?!…]+$/, '');
 
 function criaQuiz(tipo, l, cena) {

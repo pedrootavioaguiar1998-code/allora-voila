@@ -39,12 +39,12 @@ KOKORO = 'af_alloy af_aoede af_bella af_heart af_jessica af_kore af_nicole af_no
 # Cuidado ao trocar: modelos Piper "low" de francês não têm vogal nasal, e "vin" sai como "vais". Depois vêm o ritmo e o tom (<1 = mais grave).
 # O ritmo já é o que se ouve no app na velocidade "tranquila": lá o som toca sem ser esticado, que é quando sai mais nítido.
 ELENCO = {
-    'fr': {'f': ('siwis', 0.69, 1), 'm': ('upmc:1', 0.72, 1),
-           'lia': ('upmc:0', 0.71, 1), 'camille': ({'ff_siwis': .6, 'bf_isabella': .4}, 0.82, 0.98), 'nadia': ({'ff_siwis': .45, 'ef_dora': .55}, 0.79, 0.97), 'ines': ({'ff_siwis': .5, 'af_heart': .5}, 0.79, 1.1), 'morel': ({'ff_siwis': .5, 'af_kore': .5}, 0.73, 0.88), 'alexf': ({'ff_siwis': .5, 'if_sara': .5}, 0.81, 1.05),
-           'theo': ('upmc:1', 0.66, 1.12), 'luc': ('upmc:1', 0.7, 0.94), 'marc': ({'ff_siwis': .5, 'am_onyx': .5}, 0.76, 0.82), 'paul': ({'ff_siwis': .5, 'bm_daniel': .5}, 0.69, 0.78), 'hugo': ({'ff_siwis': .42, 'em_alex': .58}, 0.78, 0.92), 'alexm': ({'ff_siwis': .42, 'pm_alex': .58}, 0.78, 0.84)},
-    'it': {'f': ({'if_sara': 1}, 0.8, 1), 'm': ({'im_nicola': 1}, 0.8, 1),
-           'lia': ({'if_sara': .6, 'pf_dora': .4}, 0.8, 1.05), 'camille': ({'if_sara': 1}, 0.78, 0.95), 'nadia': ({'if_sara': .5, 'ef_dora': .5}, 0.78, 0.92), 'ines': ({'if_sara': .55, 'af_heart': .45}, 0.8, 0.98), 'morel': ({'if_sara': .5, 'af_kore': .5}, 0.72, 0.86), 'alexf': ({'if_sara': .5, 'bf_isabella': .5}, 0.83, 1.08),
-           'theo': ({'im_nicola': .5, 'pm_alex': .5}, 0.8, 1.2), 'luc': ({'im_nicola': 1}, 0.78, 0.94), 'marc': ({'im_nicola': .5, 'am_onyx': .5}, 0.77, 0.88), 'paul': ({'im_nicola': .5, 'bm_fable': .5}, 0.72, 0.9), 'hugo': ({'im_nicola': .5, 'hm_psi': .5}, 0.83, 1.18), 'alexm': ({'im_nicola': .5, 'am_michael': .5}, 0.79, 1.04)},
+    'fr': {'f': ('siwis', .69, 1), 'm': ('upmc:1', .72, 1),
+           'lia': ('upmc:0', .66, 1), 'camille': ({'ff_siwis': .6, 'bf_isabella': .4}, .84, .98), 'nadia': ({'ff_siwis': .45, 'ef_dora': .55}, .79, .97), 'ines': ({'ff_siwis': .5, 'af_heart': .5}, .79, 1.1), 'morel': ({'ff_siwis': .5, 'af_kore': .5}, .73, .88), 'alexf': ({'ff_siwis': .5, 'if_sara': .5}, .81, 1.05),
+           'theo': ('upmc:1', .66, 1.12), 'luc': ('upmc:1', .67, .94), 'marc': ({'ff_siwis': .5, 'am_onyx': .5}, .76, .82), 'paul': ({'ff_siwis': .5, 'bm_daniel': .5}, .69, .78), 'hugo': ({'ff_siwis': .42, 'em_alex': .58}, .78, .92), 'alexm': ({'ff_siwis': .42, 'pm_alex': .58}, .78, .84)},
+    'it': {'f': ({'if_sara': 1}, .8, 1), 'm': ({'im_nicola': 1}, .83, 1),
+           'lia': ({'if_sara': .6, 'pf_dora': .4}, .8, 1.05), 'camille': ({'if_sara': 1}, .76, .95), 'nadia': ({'if_sara': .5, 'ef_dora': .5}, .78, .92), 'ines': ({'if_sara': .55, 'af_heart': .45}, .8, .98), 'morel': ({'if_sara': .5, 'af_kore': .5}, .75, .86), 'alexf': ({'if_sara': .5, 'bf_isabella': .5}, .83, 1.08),
+           'theo': ({'im_nicola': .5, 'pm_alex': .5}, .8, 1.2), 'luc': ({'im_nicola': 1}, .82, .94), 'marc': ({'im_nicola': .5, 'am_onyx': .5}, .77, .88), 'paul': ({'im_nicola': .5, 'bm_fable': .5}, .72, .9), 'hugo': ({'im_nicola': .5, 'hm_psi': .5}, .83, 1.18), 'alexm': ({'im_nicola': .5, 'am_michael': .5}, .81, 1.04)},
 }
 
 def misturadas():
@@ -112,6 +112,13 @@ def gera(motor, d, voz, vel, piper):
         a = apara(np.array(r.samples, dtype=np.float32), r.sample_rate); som += [a, np.zeros(int(.22 * r.sample_rate), np.float32)] if i < len(fr) - 1 else [a]
     return apara(np.concatenate(som), r.sample_rate), r.sample_rate
 
+def salva(a, sr, tom, mp3):
+    """muda o tom só pela taxa, sem esticar o som; comprime de leve, deixa todas as falas no mesmo volume e grava o MP3"""
+    ff = lambda taxa, filtro, saida, dado: subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(taxa), '-ac', '1', '-i', '-', '-af', filtro, *saida], input=np.asarray(dado, np.float32).tobytes(), check=True, capture_output=True).stdout
+    y = np.frombuffer(ff(round(sr * tom), f'aresample={TAXA},acompressor=threshold=-24dB:ratio=2.2:attack=8:release=90', ['-f', 'f32le', '-'], a), np.float32); j = TAXA // 100
+    e = np.array([(y[i:i + j] ** 2).mean() for i in range(0, len(y) - j, j)]); y = y * .135 / np.sqrt(e[e > e.max() * .01].mean())
+    ff(TAXA, 'alimiter=limit=.9:attack=2:release=40:level=0', ['-c:a', 'libmp3lame', '-b:a', '48k', '-reservoir', '0', '-write_xing', '0', '-id3v2_version', '0', '-map_metadata', '-1', '-f', 'mp3', mp3], y)
+
 os.makedirs(SAIDA, exist_ok=True)
 falas = json.load(open(FALAS))[PARTE::TOTAL]; notas = []
 for x in falas:
@@ -127,8 +134,6 @@ for x in falas:
         if melhor is None or s > melhor[0] + .03: melhor = (s, ouvido, a, sr, n)
         if s >= .95: break
     s, ouvido, a, sr, n = melhor
-    # muda o tom só pela taxa, sem esticar o som, e segura os picos para a fala inteira soar no mesmo volume
-    filtro = f'asetrate={round(sr * tom)},aresample={TAXA},acompressor=threshold=-24dB:ratio=2.2:attack=8:release=90:makeup=1.7,alimiter=limit=.93:attack=2:release=40:level=0'
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-af', filtro, '-c:a', 'libmp3lame', '-b:a', '48k', '-reservoir', '0', '-write_xing', '0', '-id3v2_version', '0', '-map_metadata', '-1', '-f', 'mp3', mp3], input=a.astype(np.float32).tobytes(), check=True)
+    salva(a, sr, tom, mp3)
     json.dump({**x, 'nota': round(s, 3), 'ouvido': ouvido, 'tentativa': n}, open(meta, 'w'), ensure_ascii=False)
 print('parte', PARTE, 'pronta')
