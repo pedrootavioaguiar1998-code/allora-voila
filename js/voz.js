@@ -1,12 +1,17 @@
 /* Fala e escuta. Usa a voz do próprio aparelho; dentro do Claude, usa a voz do Claude quando faltar. */
 const LOC = { fr: 'fr-FR', it: 'it-IT' };
 const Voz = {
-  vozes: [], claude: null, mudo: false, preferClaude: false, micOff: false, _fim: null, _u: null,
+  vozes: [], claude: null, mudo: false, solta: false, preferClaude: false, micOff: false, _fim: null, _u: null,
   carrega() {
     if (!('speechSynthesis' in window)) return;
     const pega = () => { this.vozes = speechSynthesis.getVoices() || []; };
     pega(); try { speechSynthesis.addEventListener('voiceschanged', pega); } catch { speechSynthesis.onvoiceschanged = pega; }
-    addEventListener('pointerdown', () => { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} }, { once: true });
+    /* O iPhone só libera a voz dentro de um toque de verdade (touchend ou click). Repete até a primeira fala sair. */
+    const libera = () => {
+      if (this.solta) return tipos.forEach(t => removeEventListener(t, libera, true));
+      try { if (speechSynthesis.speaking) return; const u = new SpeechSynthesisUtterance('a'); u.volume = 0; u.rate = 2; u.onstart = () => { this.solta = true; }; speechSynthesis.speak(u); } catch {}
+    }, tipos = ['touchend', 'click', 'keydown'];
+    tipos.forEach(t => addEventListener(t, libera, true));
   },
   doIdioma(l) { return this.vozes.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith(l)); },
   local(l) { return 'speechSynthesis' in window && !this.mudo && (this.vozes.length ? this.doIdioma(l).length > 0 : true); },
@@ -43,7 +48,7 @@ const Voz = {
       const u = this._u = new SpeechSynthesisUtterance(texto), e = this.escolhe(l, g);
       u.lang = LOC[l]; if (e.v) u.voice = e.v; u.rate = vel; u.pitch = !g || e.certo ? 1 : g == 'm' ? .72 : 1.22;
       let comecou = false; const vigia = setTimeout(() => { if (!comecou && !feito) { this.mudo = !this.vozes.length; try { speechSynthesis.cancel(); } catch {} this.claude ? peloClaude() : fim(false); } }, 3500);
-      u.onstart = () => { comecou = true; clearTimeout(vigia); aoComecar?.(); };
+      u.onstart = () => { comecou = this.solta = true; clearTimeout(vigia); aoComecar?.(); };
       u.onend = () => { clearTimeout(vigia); fim(true); };
       u.onerror = ev => { clearTimeout(vigia); if (feito) return; if (/not-allowed|interrupted|canceled/.test(ev.error)) return fim(false); if (!this.vozes.length) this.mudo = true; this.claude ? peloClaude() : fim(false); };
       setTimeout(() => { if (!feito) try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch { fim(false); } }, 40);
