@@ -10,8 +10,9 @@ const { chromium } = require('playwright'), fs = require('fs');
     for (const gen of ['m', 'f']) { S.cfg.gen = gen; prepara(); for (const l of ['fr', 'it']) IDS.forEach(id => poe(F[l][id].dia || 'placas', l, 'f', F[l][id].t)); }
     for (const l of ['fr', 'it']) {
       poe('placas', l, 'f', TESTE[l]);
-      CENAS.forEach((c, i) => { for (const a of ['m', 'f']) for (const b of ['m', 'f']) linhasDe(c.l, l, a, b).forEach(x => poe(i + 1, l, x.q == 'A' ? a : b + (a == b ? '2' : ''), x.t)); });
-      NOVELA.forEach((_, i) => { const c = cenaNovela(i + 1, l), a = ELENCO[c.a].g, b = ELENCO[c.b].g; c.linhas.forEach(x => poe('novela', l, x.q == 'A' ? a : b + (a == b ? '2' : ''), x.t)); });
+      /* cada personagem com a sua voz; a fala da outra pessoa também sai com o gênero oposto, para as cenas montadas */
+      CENAS.forEach((c, i) => { const g = ELENCO[c.n].g, o = g == 'f' ? 'm' : 'f'; for (const [b, voz] of [[g, c.n], [o, o]]) for (const a of ['m', 'f']) linhasDe(c.l, l, a, b).forEach(x => poe(i + 1, l, x.q == 'A' ? 'alex' + a : voz, x.t)); });
+      NOVELA.forEach((_, i) => { const c = cenaNovela(i + 1, l); c.linhas.forEach(x => poe('novela', l, vozDe(c, x.q), x.t)); });
       for (let e = 1; e < 100; e++) poe('precos', l, 'f', partesPreco(e, 0, l)[0]);
       CENTAVOS.forEach(c => poe('precos', l, 'f', partesPreco(1, c, l)[1]));
       CIDADES_TREM[l].forEach(c => poe('trens', l, 'f', partesTrem({ c, h: 6, m: 5, v: 1 }, l)[0]));

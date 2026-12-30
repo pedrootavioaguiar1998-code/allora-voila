@@ -17,32 +17,74 @@ function cenaNovela(n, l) {
   return { titulo: `${n}. ${c.t}`, resumo: c.r, s: c.s, a: c.a, b: c.b, na: ELENCO[c.a][l], nb: ELENCO[c.b][l], atende: atendeNov(c), sem: (n - 1) % 4, lang: l, linhas: linhasDe(c.l, l, ELENCO[c.a].g, ELENCO[c.b].g), perg: perguntasDe(c.q), chave: ['nov', n] };
 }
 
-/* voz de cada pessoa; quando as duas têm o mesmo gênero, a segunda usa a voz alternativa */
-const vozDe = (c, q) => { const a = ELENCO[c.a].g, b = ELENCO[c.b].g; return q == 'A' ? a : b + (a == b ? '2' : ''); };
+/* cada personagem tem a sua voz (tools/gravar.py) */
+const vozDe = (c, q) => q == 'A' ? c.a : c.b;
 const adiantaCena = c => Voz.adianta(c.lang, c.linhas.map(x => [vozDe(c, x.q), x.t]));
 
+/* O palco tem três camadas: fundo, gente passando e personagens. A câmera move cada uma num ritmo, o que dá profundidade. */
 class Palco {
   constructor(el, c) {
-    const [f, p, xa, xb, yb] = cenario(c.s, c.lang, c.atende, c.sem); this.c = c; this.x = { A: xa, B: xb }; this.el = el;
-    const atras = /rua|estacao|loja|aero|hotel|museu/.test(c.s) && !c.atende, dentro = c.atende;
-    el.innerHTML = `<svg viewBox="0 0 800 450" role="img" aria-label="${LUGARES[c.s]}: ${esc(c.na)} e ${esc(c.nb)}">${f}<g transform="translate(${xb} ${yb})"><g class="ator B${dentro ? ' aqui' : ''}"><g transform="scale(-1 1)">${pessoa(c.b)}</g></g></g>${c.s == 'resto' && c.atende ? '' : p}<g transform="translate(${xa} 432)"><g class="ator A">${pessoa(c.a)}</g></g>${c.s == 'resto' && c.atende ? p : ''}</svg><div class="fala-b" hidden><i></i><i></i><i></i></div>`;
-    this.svg = $('svg', el); this.bal = $('.fala-b', el); this.at = { A: $('.ator.A', el), B: $('.ator.B', el) };
+    const [f, p, xa, xb, yb] = cenario(c.s, c.lang, c.atende, c.sem), mesaNaFrente = c.s == 'resto' && c.atende; this.c = c; this.x = { A: xa, B: xb }; this.el = el;
+    this.rua = /rua|estacao/.test(c.s) || !LUGARES[c.s] || c.s == 'aero' && c.atende;
+    el.innerHTML = `<svg class="fundo" viewBox="0 0 800 450" aria-hidden="true">${f}</svg><svg class="passa" viewBox="0 0 800 450" aria-hidden="true"></svg><svg class="gente" viewBox="0 0 800 450" role="img" aria-label="${LUGARES[c.s]}: ${esc(c.na)} e ${esc(c.nb)}"><g class="cam"><g transform="translate(${xb} ${yb}) scale(-1 1)" class="ator B">${pessoa(c.b)}</g>${mesaNaFrente ? '' : p}<g transform="translate(${xa} 432)" class="ator A">${pessoa(c.a)}</g>${mesaNaFrente ? p : ''}</g></svg>`;
+    this.cam = $('.cam', el); this.fundo = $('.fundo', el); this.passa = $('.passa', el);
+    this.b = { A: new Boneco($('.ator.A', el), c.a), B: new Boneco($('.ator.B', el), c.b) }; this.fora = { A: -(xa + 110), B: c.atende ? 0 : -(910 - xb) }; this.b.A.x = this.fora.A; this.b.B.x = this.fora.B;
+    this.v = { x: 400, y: 225, z: 1 }; this.alvo = { ...this.v }; this.quem = null; this.n = 0; this.bo = { a: 0, l: 1, r: 0 }; this.ant = 0; this.prox = 1.5; this.calmo = calmo(); el.classList.add('abre');
+    const volta = ms => { if (this.ant && !el.isConnected) return; this.quadro(ms / 1000); requestAnimationFrame(volta); }; requestAnimationFrame(volta);
   }
-  async entra() {
-    const v = [this.at.A, ...(this.c.atende ? [] : [this.at.B])]; v.forEach(a => a.classList.add('anda')); await espera(30); v.forEach(a => a.classList.add('aqui')); await espera(1150); v.forEach(a => a.classList.remove('anda'));
+  quadro(t) {
+    const dt = Math.min(.05, this.ant ? t - this.ant : .016); this.ant = t; this.t = t; const b = this.boca(dt);
+    for (const q of ['A', 'B']) {
+      const m = this.b[q]; let anda = 0;
+      if (this.anda) { const u = Math.min(1, (t - this.anda) / 1.9), x = this.fora[q] * Math.pow(1 - u, 1.7), v = (x - m.x) / dt; m.x = x; m.passo += Math.max(0, v) * dt * .052; anda = v > 34; }
+      m.quadro(t, dt, { fala: this.quem == q, ouve: this.quem && this.quem != q, boca: b, anda });
+    }
+    /* câmera */
+    const c = this.v, a = this.alvo, k = 1 - Math.exp(-3.200 * dt); if (this.quem) a.z += dt * .012; for (const i in c) c[i] += (a[i] - c[i]) * k;
+    const lim = (v, z, meio) => Math.max(meio / z, Math.min(2 * meio - meio / z, v)), x = lim(c.x, c.z, 400), y = lim(c.y, c.z, 225);
+    this.cam.setAttribute('transform', `translate(400 225) scale(${c.z.toFixed(4)}) translate(${(-x).toFixed(2)} ${(-y).toFixed(2)})`);
+    for (const [e, p] of [[this.fundo, .68], [this.passa, .85]]) { const z = 1 + (c.z - 1) * p, X = lim(400 + (x - 400) * p, z, 400), Y = lim(225 + (y - 225) * p, z, 225); e.style.transform = `translate(${((400 - X) * z / 8).toFixed(3)}%,${((225 - Y) * z / 4.5).toFixed(3)}%) scale(${z.toFixed(4)})`; }
+    if (this.rua && !this.calmo) this.vida(t, dt);
   }
-  ja() { Object.values(this.at).forEach(a => { a.style.transition = 'none'; a.classList.add('aqui'); }); }
-  objeto(q, o) { const m = $('.mao', this.at[q]); if (!m) return; m.innerHTML = o ? OBJ[o] || '' : ''; this.at[q].classList.toggle('segura', !!o); this.at[q].classList.toggle('puxa', o == 'mala'); this.at[q].classList.toggle('liga', o == 'celular'); }
-  camera(q) { this.svg.style.transform = q ? `scale(1.14) translate(${(400 - this.x[q]) / 800 * 34}%, 2%)` : ''; }
-  fim() { Object.values(this.at).forEach(a => a.classList.remove('fala', 'escuta')); this.bal.hidden = true; }
+  /* quem passa ao fundo, e pássaros */
+  vida(t, dt) {
+    if (!this.pa && t > (this.pa0 ??= t + 2.5)) {
+      const fora = [this.c.a, this.c.b, 'alexm', 'alexf'], id = sorteia(Object.keys(ELENCO).filter(k => !fora.includes(k) && !ELENCO[k].avental && !ELENCO[k].jaleco), 1)[0], ida = Math.random() < .5;
+      this.passa.innerHTML = `<g transform="translate(${ida ? -70 : 870} 396) scale(${ida ? .74 : -.74} .74)">${pessoa(id)}</g><g class="aves">${faz(3, i => `<path d="M0 0q5-7 10 0q5-7 10 0" transform="translate(${i * 34} ${(i % 2) * 14})" fill="none" stroke="#33303f" stroke-width="2.500" stroke-linecap="round"/>`)}</g>`;
+      this.pa = new Boneco(this.passa.firstChild, id); this.pa.v.so = .6;
+    }
+    if (this.pa) { const m = this.pa; m.x += 78 * dt / .74; m.passo += 78 / .74 * dt * .058; m.quadro(t, dt, { boca: this.bo, anda: 1 }); if (m.x > 1290) { this.pa = null; this.pa0 = t + 3 + Math.random() * 5; this.passa.innerHTML = ''; } }
+  }
+  /* abertura da boca agora: volume do áudio + letra que está sendo dita */
+  boca(dt) {
+    const o = this.bo; let a = 0, l = 1, r = 0;
+    if (this.quem) {
+      const { p, v } = Voz.compasso(); this.p = p; const letra = this.letras[Math.min(this.letras.length - 1, Math.floor(p * this.letras.length))], g = VOGAL[letra] || [.34, 1, 0];
+      if (p > 0 && p < 1) { a = v * (.25 + .85 * g[0]); l = g[1]; r = g[2]; }
+      while (this.rot?.length && p >= this.rot[0][0] && p > 0) this.b[this.quem].faz(this.rot.shift()[1], this.t);
+    }
+    const k = Math.min(1, dt * 24); o.a += (a - o.a) * k; o.l += (l - o.l) * k * .6; o.r += (r - o.r) * k * .6; return o;
+  }
+  async entra() { if (this.calmo) return this.ja(); this.anda = this.ant || .001; await espera(2000); this.ja(); }
+  ja() { this.anda = 0; this.b.A.x = this.b.B.x = 0; this.fora = { A: 0, B: 0 }; }
+  objeto(q, o) { const m = this.b[q]; if (m.obj == (o || '')) return; m.obj = OBJ[o] ? o : ''; m.j.obj[0].innerHTML = OBJ[o] || ''; m.salto = 0; m.goles = /cafe|vinho/.test(o) ? (this.t || 0) + 2.5 : 0; }
+  /* sem pessoa = plano aberto; perto = rosto e mãos */
+  camera(q, perto) {
+    const m = (this.x.A + this.x.B) / 2;
+    this.alvo = this.calmo || !q ? { x: 400, y: 225, z: 1 } : q == 'dois' ? { x: m, y: 262, z: 1.22 } : { x: this.x[q] + (q == 'A' ? 62 : -62), y: perto ? 226 : 250, z: perto ? 1.95 : 1.5 };
+  }
+  fim() { this.quem = null; }
+  /* despedida no fim da cena */
+  final() { this.camera(); for (const q of ['A', 'B']) { const m = this.b[q]; m.humor = { so: 1 }; m.faz('aceno', this.t + (q == 'B' ? .001 : 0)); } }
   /* resolve true se a fala chegou ao fim */
   async fala(ln, { vel = S.cfg.vel, semVoz } = {}) {
-    const o = ln.q == 'A' ? 'B' : 'A'; if (ln.obj) this.objeto(ln.q, ln.obj);
-    this.camera(ln.q); this.at[ln.q].classList.add('fala'); this.at[o].classList.add('escuta');
-    this.bal.hidden = false; this.bal.className = 'fala-b ' + ln.q; this.bal.style.left = Math.max(10, Math.min(84, this.x[ln.q] / 8 + (ln.q == 'A' ? 5 : -5))) + '%';
-    let ok = null;
+    const o = ln.q == 'A' ? 'B' : 'A', n = this.n++, m = this.b[ln.q]; if (ln.obj) this.objeto(ln.q, ln.obj);
+    this.letras = [...ln.t.toLowerCase().replace(/eau|au/g, 'o').replace(/ou/g, 'u').replace(/[^\p{L}]/gu, '')]; if (!this.letras.length) this.letras = ['a'];
+    m.emo = emocao(ln.pt || ''); const e = m.emo; this.b[o].emo = { so: (e.so ?? .5) > .8 ? .8 : .4, sob: e.ol > 1 ? 1 : .2, ang: e.ang < 0 ? -.5 : 0 };
+    this.rot = roteiroDe(ln.pt || ln.t, this.c.lang); this.p = 0; this.camera(n ? ln.q : 'dois', n % 3 == 2 || /\?|!/.test(ln.t) && n % 2); this.quem = ln.q;
+    let ok = null; const dur = 1100 + ln.t.length * 62 / vel;
     if (Voz.tem(this.c.lang) && !semVoz) ok = await Voz.falar(ln.t, this.c.lang, { vel, g: vozDe(this.c, ln.q) });
-    if (ok === null) { this.semSom?.(ln); await espera(1100 + ln.t.length * 62 / vel); ok = true; }
+    if (ok === null) { this.semSom?.(ln); Voz.ritmo = { de: performance.now(), dur, som: 0 }; await espera(dur); ok = true; }
     this.fim(); return ok;
   }
 }
@@ -60,13 +102,13 @@ function assistir(c) {
   const botoes = () => { $('#c-play', d).innerHTML = est.toca ? ic('pausa') + 'Pausar' : ic('play') + (est.fase == 'pronto' ? 'Assistir' : est.i > 0 && est.i < c.linhas.length ? 'Continuar' : 'Ver de novo'); $('#c-leg', d).innerHTML = ic('leg') + ['Sem legenda', 'Legenda', 'Legenda + tradução'][est.leg]; $('#c-vel', d).textContent = est.vel < .85 ? 'Devagar' : est.vel > .95 ? 'Normal' : 'Tranquila'; };
   P.semSom = ln => { if (!est.leg) { est.leg = 1; legenda(ln); botoes(); } };
   async function roda() {
-    const tk = ++est.tk; est.toca = true; if (est.fase == 'pronto') est.fase = 'vendo'; if (est.i >= c.linhas.length) est.i = 0; botoes(); if (est.fase == 'vendo') ab.innerHTML = '';
+    const tk = ++est.tk; est.toca = true; $('.palco', d).classList.add('roda'); if (est.fase == 'pronto') est.fase = 'vendo'; if (est.i >= c.linhas.length) est.i = 0; botoes(); if (est.fase == 'vendo') ab.innerHTML = '';
     if (!entrou) { entrou = true; await P.entra(); if (tk != est.tk) return; await espera(250); }
     while (est.i < c.linhas.length) { if (tk != est.tk) return; const ln = c.linhas[est.i]; est.ln = ln; legenda(ln); await P.fala(ln, { vel: est.vel }); if (tk != est.tk) return; est.i++; await espera(380); }
-    if (tk != est.tk) return; est.toca = false; P.camera(); legenda(); botoes();
+    if (tk != est.tk) return; est.toca = false; $('.palco', d).classList.remove('roda'); P.final(); legenda(); botoes();
     if (est.fase == 'vendo') { est.fase = 'perg'; perguntas(0, 0); }
   }
-  const para = () => { est.tk++; est.toca = false; Voz.parar(); P.fim(); botoes(); };
+  const para = () => { est.tk++; est.toca = false; $('.palco', d).classList.remove('roda'); Voz.parar(); P.fim(); botoes(); };
   $('#c-play', d).onclick = $('.palco', d).onclick = () => est.toca ? para() : roda();
   $('#c-volta', d).onclick = () => { if (est.fase == 'pronto') return; const n = est.toca ? est.i : est.i - 1; para(); est.i = Math.max(0, Math.min(n, c.linhas.length - 1)); roda(); };
   $('#c-leg', d).onclick = () => { est.leg = (est.leg + 1) % 3; if (!est.leg && !Voz.tem(l)) est.leg = 1; botoes(); if (est.ln && (est.toca || est.i < c.linhas.length)) legenda(est.toca ? est.ln : null); };
@@ -134,7 +176,7 @@ function papel(n, l) {
       if (ln.q == 'B') { ab.innerHTML = ''; mostra(ln); await P.fala(ln); await espera(200); }
       else { P.camera(); await vez(ln, me); if (me != tk) return; mostra(ln, 1); ab.innerHTML = ''; await P.fala(ln); await espera(200); }
     }
-    if (me != tk) return; P.camera(); leg.innerHTML = ''; marcaDia('dia', l, n, { c: nivel }); S.cfg.som && bip([[523, 0, .15], [659, .12, .15], [784, .24, .3]]);
+    if (me != tk) return; P.final(); leg.innerHTML = ''; marcaDia('dia', l, n, { c: nivel }); S.cfg.som && bip([[523, 0, .15], [659, .12, .15], [784, .24, .3]]);
     const tudo = pronto(l, n);
     ab.innerHTML = `<h2 class="ped">${tudo ? `Dia ${n} completo.` : 'Cena feita.'} ${erros ? `Você tropeçou ${erros} ${erros == 1 ? 'vez' : 'vezes'}, e a conversa seguiu mesmo assim.` : 'Sem nenhum tropeço.'}</h2><em class="est3 gr">${faz(3, k => ic('estrela', k < nivel ? 'cheia' : ''))}</em><div class="acoes">${nivel < 3 ? `<button class="bot" id="mais">${NV[nivel][0]}: próximo nível</button>` : ''}<button class="bot claro" data-a="fechar">Concluir</button></div>`;
     const m = $('#mais', ab); if (m) m.onclick = () => { nivel++; erros = 0; roda(); }; $('.bot', ab)?.focus({ preventScroll: true });

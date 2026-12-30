@@ -1,17 +1,17 @@
-/* Elenco. g = gênero (define a voz). O resto é a aparência do boneco. */
+/* Elenco. g = gênero; tom = mais aguda (>1) ou mais grave (<1), para quando não há gravação dessa pessoa. O resto é a aparência do boneco. */
 const ELENCO = {
-  camille:{fr:'Camille',it:'Chiara',g:'f',pele:'#f3c9a5',cab:'#7a3b1e',est:'coque',cor:'#0f8a7e',baixo:'#2b2a3a'},
-  luc:{fr:'Luc',it:'Luca',g:'m',pele:'#eab98f',cab:'#2d211c',est:'curto',cor:'#f2f0ea',baixo:'#2b2a3a',barba:1,avental:'#33324a'},
-  morel:{fr:'Madame Morel',it:'Signora Rossi',g:'f',pele:'#f0cdb0',cab:'#c9c6cf',est:'chanel',cor:'#7b3f8c',baixo:'#3a2b45',oculos:1,saia:1},
-  marc:{fr:'Marc',it:'Marco',g:'m',pele:'#d99e72',cab:'#1d1a1a',est:'curto',cor:'#ffffff',baixo:'#4b4a55',bigode:1,avental:'#1f6b4a',chapeu:'boina'},
-  ines:{fr:'Inès',it:'Ilaria',g:'f',pele:'#8d5a3a',cab:'#1c1413',est:'cacheado',cor:'#ffffff',baixo:'#27506b',jaleco:1},
-  hugo:{fr:'Hugo',it:'Ugo',g:'m',pele:'#a86f48',cab:'#1c1413',est:'curto',cor:'#ff8a3d',baixo:'#28324f'},
-  paul:{fr:'Monsieur Paul',it:'Signor Paolo',g:'m',pele:'#f0cdb0',cab:'#dcdae0',est:'careca',cor:'#5c6b2f',baixo:'#4a3b2c',oculos:1,bigode:1},
-  nadia:{fr:'Nadia',it:'Nadia',g:'f',pele:'#c98d63',cab:'#15121a',est:'longo',cor:'#b8468f',baixo:'#26324d'},
-  theo:{fr:'Théo',it:'Teo',g:'m',pele:'#efc39c',cab:'#8a4a1f',est:'cacheado',cor:'#2f9e8f',baixo:'#2d3553'},
-  lia:{fr:'Lia',it:'Lia',g:'f',pele:'#c68a5e',cab:'#3a1f16',est:'longo',cor:'#ff6f61',baixo:'#f4e9d8',saia:1},
-  alexm:{fr:'Alex',it:'Alex',g:'m',pele:'#d9a074',cab:'#2a1b14',est:'curto',cor:'#f7c52b',baixo:'#2c3e66',mochila:1},
-  alexf:{fr:'Alex',it:'Alex',g:'f',pele:'#d9a074',cab:'#2a1b14',est:'longo',cor:'#f7c52b',baixo:'#2c3e66',mochila:1}
+  camille:{fr:'Camille',it:'Chiara',g:'f',tom:1.07,pele:'#f3c9a5',cab:'#7a3b1e',est:'coque',cor:'#0f8a7e',baixo:'#2b2a3a'},
+  luc:{fr:'Luc',it:'Luca',g:'m',tom:0.94,pele:'#eab98f',cab:'#2d211c',est:'curto',cor:'#f2f0ea',baixo:'#2b2a3a',barba:1,avental:'#33324a'},
+  morel:{fr:'Madame Morel',it:'Signora Rossi',g:'f',tom:0.86,pele:'#f0cdb0',cab:'#c9c6cf',est:'chanel',cor:'#7b3f8c',baixo:'#3a2b45',oculos:1,saia:1},
+  marc:{fr:'Marc',it:'Marco',g:'m',tom:0.88,pele:'#d99e72',cab:'#1d1a1a',est:'curto',cor:'#ffffff',baixo:'#4b4a55',bigode:1,avental:'#1f6b4a',chapeu:'boina'},
+  ines:{fr:'Inès',it:'Ilaria',g:'f',tom:0.97,pele:'#8d5a3a',cab:'#1c1413',est:'cacheado',cor:'#ffffff',baixo:'#27506b',jaleco:1},
+  hugo:{fr:'Hugo',it:'Ugo',g:'m',tom:1.05,pele:'#a86f48',cab:'#1c1413',est:'curto',cor:'#ff8a3d',baixo:'#28324f'},
+  paul:{fr:'Monsieur Paul',it:'Signor Paolo',g:'m',tom:0.82,pele:'#f0cdb0',cab:'#dcdae0',est:'careca',cor:'#5c6b2f',baixo:'#4a3b2c',oculos:1,bigode:1},
+  nadia:{fr:'Nadia',it:'Nadia',g:'f',tom:0.92,pele:'#c98d63',cab:'#15121a',est:'longo',cor:'#b8468f',baixo:'#26324d'},
+  theo:{fr:'Théo',it:'Teo',g:'m',tom:1.1,pele:'#efc39c',cab:'#8a4a1f',est:'cacheado',cor:'#2f9e8f',baixo:'#2d3553'},
+  lia:{fr:'Lia',it:'Lia',g:'f',tom:1.13,pele:'#c68a5e',cab:'#3a1f16',est:'longo',cor:'#ff6f61',baixo:'#f4e9d8',saia:1},
+  alexm:{fr:'Alex',it:'Alex',g:'m',tom:1,pele:'#d9a074',cab:'#2a1b14',est:'curto',cor:'#f7c52b',baixo:'#2c3e66',mochila:1},
+  alexf:{fr:'Alex',it:'Alex',g:'f',tom:1.03,pele:'#d9a074',cab:'#2a1b14',est:'longo',cor:'#f7c52b',baixo:'#2c3e66',mochila:1}
 };
 
 /* Uma cena por dia. N = a outra pessoa, E = quem estuda. "+coisa" põe um objeto na mão.

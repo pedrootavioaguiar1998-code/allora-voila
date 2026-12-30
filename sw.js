@@ -1,7 +1,7 @@
 /* Deixa o app funcionar sem internet. Busca a versão nova quando há rede e guarda uma cópia.
    O áudio (som/) fica em um cache próprio: o nome do arquivo muda quando o conteúdo muda, então a cópia guardada sempre vale. */
 const CACHE = 'allora-voila-3', SOM = 'allora-voila-som';
-const TUDO = ['./', 'index.html', 'css/app.css', 'js/frases.js', 'js/cenas.js', 'js/extras.js', 'js/arte.js', 'js/sons.js', 'js/voz.js', 'js/app.js', 'js/palco.js', 'js/jogos.js', 'fonts/jost-latin.woff2', 'fonts/jost-latin-ext.woff2', 'icons/icone-192.png', 'icons/icone-512.png', 'manifest.webmanifest'];
+const TUDO = ['./', 'index.html', 'css/app.css', 'js/frases.js', 'js/cenas.js', 'js/extras.js', 'js/arte.js', 'js/anima.js', 'js/sons.js', 'js/voz.js', 'js/app.js', 'js/palco.js', 'js/jogos.js', 'fonts/jost-latin.woff2', 'fonts/jost-latin-ext.woff2', 'icons/icone-192.png', 'icons/icone-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(TUDO.map(u => new Request(u, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('allora-voila-') && k != CACHE && k != SOM).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const guarda = (nome, pedido, r) => { if (r.ok) { const c = r.clone(); caches.open(nome).then(k => k.put(pedido, c)).catch(() => {}); } return r; };

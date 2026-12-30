@@ -142,42 +142,63 @@ const OBJ = {
   conta: ret(-13, -22, 26, 38, '#fff', 1) + faz(4, i => ret(-8, -16 + i * 7, i == 3 ? 10 : 16, 2.5, i == 3 ? '#20202b' : '#99a')) + cam('M-13 16l5 5 4-5 4 5 4-5 4 5 5-5Z', '#fff')
 };
 
-/* Boneco: origem nos pés, olhando para a direita, ~290 de altura */
+/* Boneco articulado: origem nos pés, olhando para a direita, ~290 de altura.
+   Cada parte móvel é um <g data-j="..."> que js/anima.js gira; parado, fica na pose de descanso abaixo. */
+const JUNTAS = { bt: [22, -188, -8], at: [0, 38, -16], bf: [-20, -188, 7], af: [0, 38, -14], ct: [11, -102, -3], kt: [0, 46, 3], cf: [-11, -102, 3], kf: [0, 46, 2] };
+const MAOS = {
+  solta: p => cam('M-8-3C-9 8-7 17 0 18 8 17 9 6 8-3Z', p) + lin('M7 1c5 3 6 7 4 10', p, 6),
+  aberta: p => cam('M-9-3C-10 8-6 13 0 13S10 8 9-3Z', p) + lin('M-7 9-9 21M-2 11-2.500 25M3 11 4.500 24M7 8 11 19', p, 5.500) + lin('M8 1 16 7', p, 6),
+  aponta: p => cam('M-9-3C-10 9-6 14 0 14S10 9 9-3Z', p) + lin('M3 10 5 29', p, 6) + lin('M8 1 13 8', p, 6),
+  pinca: p => cam('M-9-3C-9 6-7 11-3 22H3C7 11 9 6 9-3Z', p) + lin('M-5 8-1 23M0 9 0 24M5 8 1 23', '#00000022', 1.500),
+  joia: p => cam('M-9-3C-10 9-6 15 0 15S10 9 9-3Z', p) + lin('M7 4 19 1', p, 7),
+  punho: p => cam('M-9-3C-11 9-7 15 0 15S11 9 9-3Z', p)
+};
+/* boca: a = abertura (0 a 1), l = largura, s = sorriso (-1 a 1), r = arredondada (0 a 1) */
+function boca(a, l = 1, s = .5, r = 0) {
+  const w = (9.500 * l) * (1 - r * .48), y = -222, x = 14;
+  if (a < .07) return `<path d="M${x - w} ${y - s * 2.500}Q${x} ${y + s * 7} ${x + w} ${y - s * 3}" fill="none" stroke="#7a2230" stroke-width="3" stroke-linecap="round"/>`;
+  const h = 3 + a * 13 * (1 - r * .12), c = y - s * 1.500, t = c + h, f = n => n.toFixed(1);
+  return `<path d="M${f(x - w)} ${f(c)}Q${x} ${f(c - 2 - r * 4)} ${f(x + w)} ${f(c - s)}Q${f(x + w * .8)} ${f(t)} ${x} ${f(t)}T${f(x - w)} ${f(c)}Z" fill="#6b1626"/>` + (r < .5 ? `<path d="M${f(x - w * .72)} ${f(c - .4)}Q${x} ${f(c - 1.500)} ${f(x + w * .74)} ${f(c - s)}L${f(x + w * .55)} ${f(c + 2.800)}Q${x} ${f(c + 3.600)} ${f(x - w * .55)} ${f(c + 2.800)}Z" fill="#fff"/>` : '') + (a > .35 ? `<ellipse cx="${x}" cy="${f(t - 2.400)}" rx="${f(w * .46)}" ry="2.200" fill="#ff8b8b"/>` : '');
+}
 function pessoa(id) {
-  const p = ELENCO[id], som = c => `style="fill:color-mix(in srgb,${c} 80%,#20123c)"`;
-  const cab = p.cab, clp = nid();
+  const p = ELENCO[id], som = c => `style="fill:color-mix(in srgb,${c} 80%,#20123c)"`, escuro = c => `color-mix(in srgb,${c} 82%,#20123c)`;
+  const cab = p.cab, clp = nid(), cl2 = nid(), velho = p.est == 'careca' || p.est == 'chanel', solto = p.est == 'longo' || p.est == 'chanel';
   const franja = cam('M-31-240C-40-294 34-302 37-258 24-268 4-272-8-266-18-261-22-252-23-240Z', cab);
   const E = {
-    curto: ['', franja],
-    careca: ['', cam('M-31-238C-36-262-30-268-25-268-20-262-23-248-23-238Z', cab)],
-    longo: [cam('M-32-250C-42-304 42-304 37-250 42-215 36-196 27-184H-38C-46-200-38-225-32-250Z', cab), franja],
-    chanel: [cam('M-33-250C-44-304 44-304 38-250 42-228 38-216 34-212H-36C-42-222-38-236-33-250Z', cab), franja],
-    coque: [cir(-22, -288, 16, cab), franja],
-    cacheado: [[[-30, -246, 14, -32, -262, 14, -24, -278, 15, -8, -288, 15, 10, -290, 15, 26, -280, 14, 35, -264, 12], p.g == 'f' ? [-34, -228, 14, -32, -212, 13] : []].flat().reduce((s, v, i, a) => i % 3 ? s : s + cir(a[i], a[i + 1], a[i + 2], cab), '')]
+    curto: ['', franja + lin('M-12-282C0-290 18-288 26-278', '#ffffff1c', 4)],
+    careca: ['', cam('M-31-238C-36-262-30-268-25-268-20-262-23-248-23-238Z', cab) + lin('M4-279C12-280 20-276 24-270', '#ffffff60', 4)],
+    longo: [cam('M-32-250C-42-304 42-304 37-250 42-215 36-186 24-166-4-156-34-160-44-172-46-200-38-225-32-250Z', cab), franja + lin('M-14-282C0-290 18-288 26-278', '#ffffff1c', 4)],
+    chanel: [cam('M-33-250C-44-304 44-304 38-250 42-228 38-216 34-210 14-202-18-202-38-210-42-222-38-236-33-250Z', cab), franja],
+    coque: [cir(-22, -288, 16, cab), franja + lin('M-12-282C0-290 18-288 26-278', '#ffffff1c', 4)],
+    cacheado: [[[-30, -246, 14, -32, -262, 14, -24, -278, 15, -8, -288, 15, 10, -290, 15, 26, -280, 14, 35, -264, 12], p.g == 'f' ? [-34, -228, 14, -32, -212, 13] : []].flat().reduce((s, v, i, a) => i % 3 ? s : s + cir(a[i], a[i + 1], a[i + 2], cab), ''), cam('M-30-246C-34-288 32-296 36-262 28-258 24-268 14-262 8-270-2-268-6-260-16-264-20-252-22-240Z', cab)]
   }[p.est];
-  const frente = p.est == 'cacheado' ? cam('M-30-246C-34-288 32-296 36-262 28-258 24-268 14-262 8-270-2-268-6-260-16-264-20-252-22-240Z', cab) : E[1];
-  const tras = p.est == 'cacheado' ? E[0] : E[0];
-  const manga = p.jaleco ? '#fff' : p.cor;
-  const braco = (cls, x, prop) => `<g transform="translate(${x} -188)"><g class="braco ${cls}">${lin('M0 0V34', manga, 22)}<g transform="translate(0 36)"><g class="ante">${lin('M0 0V26', manga, 19)}${lin('M0 28V34', p.pele, 15)}${cir(0, 40, 10, p.pele)}${prop ? '<g transform="translate(0 44)"><g class="mao"></g></g>' : ''}</g></g></g></g>`;
-  const perna = (cls, x) => `<g transform="translate(${x} -100)"><g class="perna ${cls}">${lin('M0 0V88', p.saia ? p.pele : p.baixo, p.saia ? 15 : 24)}${cam('M-11 100C-11 86 6 84 10 92 20 94 24 96 24 100Z', '#2a2230')}</g></g>`;
-  return `<ellipse cx="0" cy="2" rx="52" ry="8" fill="#00000026"/><g class="corpo">
-  ${p.mochila ? ret(-52, -196, 34, 74, '#e8553d', 12) + ret(-52, -160, 20, 34, '#c23f2a', 8) : ''}
-  ${braco('t', 22)}${perna('t', 11)}${perna('f', -11)}
-  ${p.saia ? cam('M-32-118H32L42-56H-42Z', p.baixo) + `<path d="M-32-118H-10L-20-56H-42Z" ${som(p.baixo)}/>` : ''}
-  <g class="tronco"><clipPath id="${clp}"><path d="M-37-190C-37-206-24-210-12-211H14C28-210 37-204 37-190L33-96C10-88-12-88-33-96Z"/></clipPath>
-  <g clip-path="url(#${clp})">${ret(-40, -214, 80, 128, p.cor)}<path d="M-40-214H-14L-8-86H-40Z" ${som(p.cor)}/>${p.avental ? ret(-22, -170, 50, 90, p.avental, 4) + lin('M-22-168-10-212M28-168 18-212', p.avental, 6) : ''}${p.jaleco ? ret(-40, -214, 34, 128, '#fff') + ret(22, -214, 20, 128, '#fff') + ret(-6, -214, 28, 128, '#4fb3a8') + lin('M-6-210V-90M22-210V-90', '#d5dbe4', 3) : ''}${p.mochila ? lin('M-18-212C-14-180-18-160-24-140', '#e8553d', 9) : ''}</g>
-  ${ret(-10, -224, 20, 20, p.pele, 6)}<path d="M-10-216H10V-210C4-206-4-206-10-208Z" ${som(p.pele)}/></g>
-  <g class="cabeca">${tras}<ellipse cx="3" cy="-246" rx="32" ry="35" fill="${p.pele}"/>${cir(-27, -242, 7, p.pele)}
-   <circle cx="-5" cy="-232" r="6" fill="#ff6f6133"/><circle cx="29" cy="-232" r="5" fill="#ff6f6133"/>
+  const manga = p.jaleco ? '#fff' : p.cor, j = (n, dentro) => { const [x, y, a] = JUNTAS[n]; return `<g transform="translate(${x} ${y})"><g data-j="${n}" transform="rotate(${a})">${dentro}</g></g>`; };
+  const mao = q => `<g transform="translate(0 32)"><g data-j="${q == 'f' ? 'mf' : 'mt'}" data-mao="solta">${MAOS.solta(p.pele)}</g></g>`;
+  const braco = q => { const cor = q == 't' ? escuro(manga) : manga; return j('b' + q, `${q == 'f' ? '<path d="M3 2V38" stroke="#20123c26" stroke-width="24" stroke-linecap="round"/>' : ''}<path d="M0 0V37" style="stroke:${cor}" stroke-width="22" stroke-linecap="round"/>` + j('a' + q, `${q == 'f' ? '<path d="M3 1V23" stroke="#20123c26" stroke-width="21" stroke-linecap="round"/>' : ''}<path d="M0 0V22" style="stroke:${cor}" stroke-width="19" stroke-linecap="round"/>` + lin('M0 25V33', p.pele, 14) + mao(q) + (q == 'f' ? '<g transform="translate(0 42)"><g class="mao" data-j="obj"></g></g>' : ''))); };
+  const pc = p.saia ? p.pele : p.baixo, gr = p.saia ? 15 : 24;
+  const perna = q => { const cor = q == 't' ? escuro(pc) : pc; return j('c' + q, `<path d="M0 0V44" style="stroke:${cor}" stroke-width="${gr}" stroke-linecap="round"/>` + j('k' + q, `<path d="M0 0V42" style="stroke:${cor}" stroke-width="${gr - 2}" stroke-linecap="round"/><g transform="translate(0 44)"><g data-j="p${q}">${cam('M-11 10C-12-6 5-8 10 0 20 2 25 5 25 10Z', '#2a2230')}${ret(-11, 8, 36, 4, '#00000050', 2)}</g></g>`)); };
+  const olho = (x, r, n, cil) => `<g transform="translate(${x} -248)"><clipPath id="${n}"><ellipse rx="${r}" ry="${r + 1.600}"/></clipPath><g data-j="olho"><ellipse rx="${r}" ry="${r + 1.600}" fill="#fff"/><g clip-path="url(#${n})"><g data-j="pup" transform="translate(1.500 .5)"><circle r="4.200" fill="#2a1a20"/><circle cx="1.500" cy="-1.700" r="1.400" fill="#fff"/></g><path data-j="palp" d="M-10-22H10V-6.500H-10Z" style="fill:${escuro(p.pele)}"/></g>${lin(`M${-r} -2C${-r + 1}-${r + 3} ${r - 1}-${r + 3} ${r}-2`, '#2a1a20', p.g == 'f' ? 3 : 2)}${cil && p.g == 'f' ? lin(`M${1 - r}-4l-3.500-2.500`, '#2a1a20', 2) : ''}</g></g>`;
+  const csob = p.est == 'careca' ? '#a9a5b0' : p.est == 'chanel' ? '#8f8b98' : cab, esp = p.g == 'f' ? 3 : 4;
+  return `<ellipse data-j="sombra" cx="0" cy="2" rx="52" ry="8" fill="#00000026"/><g data-j="corpo">
+  ${perna('t')}${perna('f')}<g data-j="tronco">
+  ${solto ? `<g transform="translate(0 -212)"><g data-j="cabelo"><g transform="translate(0 212)">${E[0]}</g></g></g>` : ''}${p.mochila ? ret(-52, -196, 34, 74, '#e8553d', 12) + ret(-52, -160, 20, 34, '#c23f2a', 8) : ''}
+  ${braco('t')}
+  ${p.saia ? cam('M-32-118H32L42-52C20-46-20-46-42-52Z', p.baixo) + `<path d="M-32-118H-10L-20-48C-30-49-36-50-42-52Z" ${som(p.baixo)}/>` : ''}
+  <clipPath id="${clp}"><path d="M-37-190C-37-206-24-210-12-211H14C28-210 37-204 37-190L33-96C10-88-12-88-33-96Z"/></clipPath>
+  <g clip-path="url(#${clp})">${ret(-40, -214, 80, 128, p.cor)}<path d="M-40-214H-14L-8-86H-40Z" ${som(p.cor)}/>${p.avental ? ret(-22, -170, 50, 90, p.avental, 4) + lin('M-22-168-10-212M28-168 18-212', p.avental, 6) + ret(-8, -128, 26, 18, '#ffffff22', 4) : ''}${p.jaleco ? ret(-40, -214, 34, 128, '#fff') + ret(22, -214, 20, 128, '#fff') + ret(-6, -214, 28, 128, '#4fb3a8') + lin('M-6-210V-90M22-210V-90', '#d5dbe4', 3) : ''}${p.mochila ? lin('M-18-212C-14-180-18-160-24-140', '#e8553d', 9) : ''}${!p.avental && !p.jaleco && !p.saia ? ret(-40, -100, 80, 20, '#00000022') : ''}</g>
+  ${ret(-10, -226, 20, 22, p.pele, 6)}<path d="M-10-216H10V-210C4-206-4-206-10-208Z" ${som(p.pele)}/>
+  <g transform="translate(0 -212)"><g data-j="cabeca"><g transform="translate(0 212)">${solto ? '' : E[0]}<ellipse cx="3" cy="-246" rx="32" ry="35" fill="${p.pele}"/>${cir(-27, -242, 7, p.pele)}${lin('M-29-244c3-2 5 0 4 4', '#00000030', 2)}
+   <circle cx="-7" cy="-231" r="6.500" fill="#ff6f6138"/><circle cx="31" cy="-231" r="4.500" fill="#ff6f6138"/>
    ${p.barba ? cam('M-29-240C-30-206 0-204 14-209 30-214 36-230 35-242 30-232 26-234 14-235 2-236-6-228-14-232-22-236-24-240-29-240Z', cab) : ''}
-   <g class="olhos"><ellipse cx="4" cy="-248" rx="3.600" ry="5" fill="#20151a"/><ellipse cx="24" cy="-248" rx="3.400" ry="5" fill="#20151a"/></g>
-   <g class="sobr">${lin('M-3-260c4-4 9-4 12-2M18-262c4-2 8-1 11 2', p.est == 'careca' ? '#a9a5b0' : cab, 3)}</g>
-   ${lin('M15-246C18-240 21-238 14-236', '#00000040', 2.500)}
-   ${p.bigode ? cam('M-2-228C4-238 12-234 15-232 18-234 26-236 30-227 24-226 20-228 15-227 10-227 4-226-2-228Z', p.est == 'careca' ? '#c9c6cf' : cab) : ''}
-   <g class="boca-q">${lin('M5-223c5 5 13 5 18-1', '#7a2230', 3)}</g><g class="boca-f"><ellipse cx="14" cy="-221" rx="8" ry="6.500" fill="#6b1626"/><path d="M8-219c4 5 9 5 12 0Z" fill="#ff8b8b"/></g>
-   ${frente}${p.oculos ? `<g fill="#ffffff40" stroke="#3b2a4a" stroke-width="2.500"><circle cx="3" cy="-248" r="10"/><circle cx="25" cy="-248" r="9"/></g>${lin('M-7-249-26-246', '#3b2a4a', 2.500)}` : ''}
-   ${p.chapeu ? cam('M-34-262C-42-300 40-308 42-266 20-274-12-274-34-262Z', '#3a4b3f') + cam('M20-272C44-276 58-266 56-260 44-264 30-266 20-264Z', '#2a382f') : ''}</g>
-  ${braco('f', -20, 1)}</g>`;
+   ${olho(2, 6.400, nid(), 1)}${olho(24, 5.700, nid())}
+   <g transform="translate(2 -262)"><g data-j="s1">${lin('M-8 2C-4-2 3-2 8 0', csob, esp)}</g></g><g transform="translate(25 -262)"><g data-j="s2">${lin('M-6 0C-2-2 4-2 7 2', csob, esp)}</g></g>
+   ${lin('M15-244C19-238 21-236 14-234', '#00000040', 2.500)}
+   ${velho ? lin('M-10-236c2 3 5 4 8 4M36-238c-1 3-2 4-4 4', '#00000022', 2) : ''}
+   <g data-j="boca">${boca(0)}</g>
+   ${p.bigode ? cam('M-3-227C3-237 11-234 15-231 18-234 26-236 31-226 25-227 20-227 15-227 10-227 3-226-3-227Z', p.est == 'careca' ? '#c9c6cf' : cab) : ''}
+   ${E[1]}${p.oculos ? `<g fill="#ffffff30" stroke="#3b2a4a" stroke-width="2.500"><circle cx="2" cy="-248" r="11.500"/><circle cx="25" cy="-248" r="10"/></g>${lin('M-9-249-26-246M13.500-249H15', '#3b2a4a', 2.500)}` : ''}
+   ${p.chapeu ? cam('M-34-262C-42-300 40-308 42-266 20-274-12-274-34-262Z', '#3a4b3f') + cam('M20-272C44-276 58-266 56-260 44-264 30-266 20-264Z', '#2a382f') : ''}</g></g></g>
+  ${braco('f')}</g></g>`;
 }
 const rosto = (id, cor) => `<svg class="rosto" viewBox="-62 -314 128 128" aria-hidden="true">${ret(-62, -314, 128, 128, cor || 'var(--sup)')}${pessoa(id)}</svg>`;
 
@@ -211,7 +232,7 @@ function cenario(s, lang, atende, sem = 0) {
     }
     case 'aero': {
       const c = nid();
-      const f = `<defs>${grad(c, '#8fd0ff', '#fff2dc')}</defs>` + ret(0, 0, 800, 300, `url(#${c})`) + nuvem(120, 60, 1, '#fff') + nuvem(560, 40, .8, '#fff') + `<g class="aviao" transform="translate(250 170)">${cam('M0 40C10 20 40 16 80 16H250C290 16 310 34 312 46 300 58 270 60 240 60H40C10 60-4 54 0 40Z', '#fff')}${cam('M10 38-20-20H14L50 22Z', T.m)}${cam('M130 44 90 100H126L200 48Z', '#c9d3e6')}${faz(9, i => cir(80 + i * 20, 34, 4, '#5a79b8'))}${ret(268, 26, 26, 10, '#5a79b8', 5)}</g>` + ret(0, 262, 800, 40, '#a9b7c4') + faz(6, i => ret(i * 160 - 4, 0, 10, 302, '#fff')) + ret(0, 296, 800, 14, '#fff') + ret(0, 310, 800, 140, '#dcdfe8') + ret(0, 310, 800, 80, '#c3c9d8') + (atende ? '' : ret(120, 330, 560, 44, '#3a3b4a', 22) + faz(9, i => ret(140 + i * 60, 338, 40, 6, '#5a5c70', 3)) + OBJTR('mala', 390, 268) + OBJTR('mala', 600, 268)) + ret(300, 20, 200, 60, '#1c1b26', 6) + cam('M322 50l30-14 8 4-18 14 16 6-4 5-24-6Z', '#ffd53d') + ret(380, 38, 100, 8, '#ffd53d') + ret(380, 54, 70, 8, '#8fe0a8');
+      const f = `<defs>${grad(c, '#8fd0ff', '#fff2dc')}</defs>` + ret(0, 0, 800, 300, `url(#${c})`) + nuvem(120, 60, 1, '#fff') + nuvem(560, 40, .8, '#fff') + `<g transform="translate(250 170)"><g class="aviao">${cam('M0 40C10 20 40 16 80 16H250C290 16 310 34 312 46 300 58 270 60 240 60H40C10 60-4 54 0 40Z', '#fff')}${cam('M10 38-20-20H14L50 22Z', T.m)}${cam('M130 44 90 100H126L200 48Z', '#c9d3e6')}${faz(9, i => cir(80 + i * 20, 34, 4, '#5a79b8'))}${ret(268, 26, 26, 10, '#5a79b8', 5)}</g></g>` + ret(0, 262, 800, 40, '#a9b7c4') + faz(6, i => ret(i * 160 - 4, 0, 10, 302, '#fff')) + ret(0, 296, 800, 14, '#fff') + ret(0, 310, 800, 140, '#dcdfe8') + ret(0, 310, 800, 80, '#c3c9d8') + (atende ? '' : ret(120, 330, 560, 44, '#3a3b4a', 22) + faz(9, i => ret(140 + i * 60, 338, 40, 6, '#5a5c70', 3)) + OBJTR('mala', 390, 268) + OBJTR('mala', 600, 268)) + ret(300, 20, 200, 60, '#1c1b26', 6) + cam('M322 50l30-14 8 4-18 14 16 6-4 5-24-6Z', '#ffd53d') + ret(380, 38, 100, 8, '#ffd53d') + ret(380, 54, 70, 8, '#8fe0a8');
       return atende ? [f, balcao(T.m, '#fff', ret(456, 170, 330, 134, '#ffffff38', 6) + ret(640, 250, 60, 40, '#2a2b38', 4)), 270, 610, 424] : [f, '', 270, 540, 432];
     }
     case 'mercado': {

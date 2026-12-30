@@ -2,7 +2,7 @@
 
 Uso: python tools/gravar.py falas.json PASTA_DOS_MODELOS PASTA_DE_SAIDA [parte total]
 Modelos: baixe e descompacte na mesma pasta, das versões "tts-models" e "asr-models" de github.com/k2-fsa/sherpa-onnx:
-  vits-piper-fr_FR-siwis-medium, vits-piper-fr_FR-upmc-medium, kokoro-multi-lang-v1_0, sherpa-onnx-whisper-base
+  vits-piper-fr_FR-siwis-medium, vits-piper-fr_FR-upmc-medium, vits-piper-fr_FR-gilles-low, kokoro-multi-lang-v1_0, sherpa-onnx-whisper-small
 Precisa de ffmpeg e de: pip install "sherpa-onnx<2" numpy num2words
 """
 import difflib, glob, json, os, re, subprocess, sys, unicodedata
@@ -21,33 +21,48 @@ def piper(nome):
 
 def kokoro(lang):
     d = acha('kokoro-multi-lang-v1_0')
-    m = so.OfflineTtsKokoroModelConfig(model=d + 'model.onnx', voices=d + 'voices.bin', tokens=d + 'tokens.txt', data_dir=d + 'espeak-ng-data', lexicon=f'{d}lexicon-us-en.txt,{d}lexicon-zh.txt', lang=lang)
+    m = so.OfflineTtsKokoroModelConfig(model=d + 'model.onnx', voices=VOZES_BIN, tokens=d + 'tokens.txt', data_dir=d + 'espeak-ng-data', lexicon=f'{d}lexicon-us-en.txt,{d}lexicon-zh.txt', lang=lang)
     return so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(kokoro=m, num_threads=1)))
 
 def ouvinte(lang):
-    d = acha('sherpa-onnx-whisper-base')
-    return so.OfflineRecognizer.from_whisper(encoder=d + 'base-encoder.int8.onnx', decoder=d + 'base-decoder.int8.onnx', tokens=d + 'base-tokens.txt', language=lang, task='transcribe', num_threads=1)
+    d = acha('sherpa-onnx-whisper-small')
+    return so.OfflineRecognizer.from_whisper(encoder=d + 'small-encoder.int8.onnx', decoder=d + 'small-decoder.int8.onnx', tokens=d + 'small-tokens.txt', language=lang, task='transcribe', num_threads=1)
 
 feitos = {}
 def pega(chave, faz):
     if chave not in feitos: feitos[chave] = faz()
     return feitos[chave]
-SIWIS = lambda: pega('siwis', lambda: piper('vits-piper-fr_FR-siwis-medium'))
-UPMC = lambda: pega('upmc', lambda: piper('vits-piper-fr_FR-upmc-medium'))
-KFR = lambda: pega('kfr', lambda: kokoro('fr'))
-KIT = lambda: pega('kit', lambda: kokoro('it'))
+KOKORO = 'af_alloy af_aoede af_bella af_heart af_jessica af_kore af_nicole af_nova af_river af_sarah af_sky am_adam am_echo am_eric am_fenrir am_liam am_michael am_onyx am_puck am_santa bf_alice bf_emma bf_isabella bf_lily bm_daniel bm_fable bm_george bm_lewis ef_dora em_alex ff_siwis hf_alpha hf_beta hm_omega hm_psi if_sara im_nicola'.split() + ['x'] * 5 + ['pf_dora', 'pm_alex', 'pm_santa']
 
-# (motor, voz, velocidade), em ordem de preferência; tom < 1 deixa a voz mais grave
-VOZES = {
-    ('fr', 'f'): (1, [(SIWIS, 0, 1), (SIWIS, 0, .9), (KFR, 30, .95), (SIWIS, 0, .8)]),
-    ('fr', 'f2'): (1, [(UPMC, 0, .95), (UPMC, 0, .85), (UPMC, 0, 1.05)]),
-    ('fr', 'm'): (1, [(UPMC, 1, .95), (UPMC, 1, .85), (UPMC, 1, 1.05)]),
-    ('fr', 'm2'): (.88, [(UPMC, 1, .95), (UPMC, 1, .85), (UPMC, 1, 1.05)]),
-    ('it', 'f'): (1, [(KIT, 35, 1), (KIT, 35, .9), (KIT, 35, .8)]),
-    ('it', 'f2'): (.89, [(KIT, 35, 1), (KIT, 35, .9), (KIT, 35, .8)]),
-    ('it', 'm'): (1, [(KIT, 36, 1), (KIT, 36, .9), (KIT, 36, .8)]),
-    ('it', 'm2'): (.88, [(KIT, 36, 1), (KIT, 36, .9), (KIT, 36, .8)]),
+# Quem fala com qual voz. 'siwis' e 'upmc:n' são vozes Piper; {voz: peso} é uma mistura de vozes Kokoro, com a nativa no meio
+# para segurar o sotaque. Depois vêm a velocidade e o tom (<1 = mais grave).
+ELENCO = {
+    'fr': {'f': ('siwis', 1, 1), 'm': ('upmc:1', .95, 1),
+           'lia': ('upmc:0', .95, 1), 'camille': ({'ff_siwis': .6, 'bf_isabella': .4}, 1, 1.03), 'nadia': ({'ff_siwis': .4, 'ef_dora': .6}, .97, .97), 'ines': ({'ff_siwis': .35, 'af_heart': .65}, .97, 1), 'morel': ({'ff_siwis': .4, 'af_kore': .6}, .88, .93), 'alexf': ({'ff_siwis': .4, 'af_sarah': .6}, .97, 1.06),
+           'theo': ('upmc:1', .95, 1.04), 'luc': ({'bm_daniel': 1}, .97, 1), 'marc': ({'im_nicola': 1}, .95, .95), 'paul': ('gilles', 1, .93), 'hugo': ({'em_alex': .7, 'bm_daniel': .3}, .97, 1.08), 'alexm': ({'am_michael': .8, 'im_nicola': .2}, .97, 1.04)},
+    'it': {'f': ({'if_sara': 1}, 1, 1), 'm': ({'im_nicola': 1}, 1, 1),
+           'lia': ({'if_sara': .45, 'pf_dora': .55}, .97, 1.04), 'camille': ({'if_sara': 1}, .97, 1), 'nadia': ({'if_sara': .3, 'ef_dora': .7}, .97, .96), 'ines': ({'if_sara': .35, 'af_heart': .65}, .97, 1), 'morel': ({'if_sara': .3, 'af_kore': .7}, .88, .92), 'alexf': ({'if_sara': .35, 'bf_isabella': .65}, .97, 1.05),
+           'theo': ({'im_nicola': .25, 'pm_alex': .75}, .97, 1.06), 'luc': ({'im_nicola': 1}, .97, 1.02), 'marc': ({'im_nicola': .35, 'am_onyx': .65}, .95, .95), 'paul': ({'im_nicola': .3, 'bm_george': .7}, .87, .93), 'hugo': ({'im_nicola': .3, 'hm_psi': .7}, .97, 1.08), 'alexm': ({'im_nicola': .3, 'am_michael': .7}, .97, 1.04)},
 }
+
+def misturadas():
+    """voices.bin com cada mistura gravada no lugar de uma voz que não usamos; devolve o arquivo e o número de cada mistura"""
+    import tempfile
+    v = np.fromfile(acha('kokoro-multi-lang-v1_0') + 'voices.bin', np.float32).reshape(-1, 510, 256).copy(); original = v.copy(); onde = {}; livre = 37
+    for l in ELENCO:
+        for q, (voz, _, _) in ELENCO[l].items():
+            if isinstance(voz, dict):
+                v[livre] = sum(original[KOKORO.index(n)] * w for n, w in voz.items()); onde[l, q] = livre; livre += 1
+                if livre == len(v): livre = 0  # as primeiras vozes também estão livres depois de copiadas
+    f = tempfile.NamedTemporaryFile(suffix='.bin', delete=False); v.tofile(f); f.close(); return f.name, onde
+
+VOZES_BIN, ONDE = misturadas()
+def voz_de(l, q):
+    """(motor, número da voz, velocidade, tom)"""
+    voz, vel, tom = ELENCO[l][q]
+    if isinstance(voz, dict): return pega('k' + l, lambda: kokoro(l)), ONDE[l, q], vel, tom
+    nome, _, n = voz.partition(':'); arq = {'siwis': 'siwis-medium', 'upmc': 'upmc-medium', 'gilles': 'gilles-low'}[nome]
+    return pega(nome, lambda: piper(f'vits-piper-fr_FR-{arq}')), int(n or 0), vel, tom
 
 def simples(t, l):
     t = re.sub(r'(\d+)\s*[h:]\s*(\d+)', r'\1 ' + ('heures' if l == 'fr' else 'e') + r' \2', t.lower().replace('€', ' euro '))
@@ -56,7 +71,7 @@ def simples(t, l):
     return re.sub(r'[^a-z]', '', t).replace('euros', 'euro')
 
 def nota(a, sr, texto, l):
-    r = pega('ouve-' + l, lambda: ouvinte(l)); s = r.create_stream(); s.accept_waveform(sr, a); r.decode_stream(s)
+    r = pega('ouve-' + l, lambda: ouvinte(l)); z = np.zeros(int(sr * .5), np.float32); s = r.create_stream(); s.accept_waveform(sr, np.concatenate([z, a, z]).astype(np.float32)); r.decode_stream(s)
     x, y = simples(texto, l), simples(s.result.text, l)
     return difflib.SequenceMatcher(None, x, y, autojunk=False).ratio() if x else 1, s.result.text.strip()
 
@@ -71,9 +86,10 @@ falas = json.load(open(FALAS))[PARTE::TOTAL]; notas = []
 for x in falas:
     mp3, meta = f"{SAIDA}/{x['k']}.mp3", f"{SAIDA}/{x['k']}.json"
     if os.path.exists(meta) and os.path.getsize(mp3): continue
-    l, t = x['l'], x['t']; dito = t if t[-1] in '.!?,' else t + '.'; tom, tentativas = VOZES[l, x['g']]; melhor = None
-    for n, (motor, voz, vel) in enumerate(tentativas):
-        r = motor().generate(dito, sid=voz, speed=vel)
+    l, t = x['l'], x['t']; dito = t if t[-1] in '.!?,' else t + '.'; motor, voz, vel, tom = voz_de(l, x['g']); melhor = None
+    curto = [t[0].upper() + t[1:] + ' !'] if len(t) < 9 and t[-1] not in '.!?,' else []
+    for n, (d, k) in enumerate([(dito, 1), *((c, 1) for c in curto), (dito, .88), (dito, .78)]):
+        r = motor.generate(d, sid=voz, speed=vel * k)
         if not len(r.samples): continue
         a = apara(np.array(r.samples, dtype=np.float32), r.sample_rate); s, ouvido = nota(a, r.sample_rate, t, l)
         if melhor is None or s > melhor[0] + .03: melhor = (s, ouvido, a, r.sample_rate, n)

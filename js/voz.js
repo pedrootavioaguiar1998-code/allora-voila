@@ -5,7 +5,7 @@ const TESTE = { fr: 'Bonjour ! Bienvenue en France.', it: 'Buongiorno! Benvenuti
 /* Falas gravadas. Cada pacote junta vários MP3 seguidos; SONS (js/sons.js) diz quais falas estão nele e o tamanho de cada uma.
    Um único elemento de áudio toca tudo: o iPhone o libera no primeiro toque, e ele soa mesmo no modo silencioso. */
 const Som = {
-  el: new Audio(), solto: false, pac: {}, ix: null, url: '',
+  el: new Audio(), solto: false, pac: {}, ix: null, url: '', env: null,
   tem(l) { return typeof SONS != 'undefined' && Object.keys(SONS).some(p => p.startsWith(l + '-')); },
   indice() {
     if (this.ix) return this.ix;
@@ -13,10 +13,12 @@ const Som = {
     for (const p in SONS) { let o = 0; for (const x of SONS[p].i.split(' ')) { const [k, n] = x.split(':'), t = parseInt(n, 36); this.ix.set(k, [p, o, t]); o += t; } }
     return this.ix;
   },
-  /* pedaços de áudio para as partes de uma fala, ou null se faltar algum */
+  /* pedaços de áudio para as partes de uma fala, ou null se faltar algum. g = personagem; sem ele, a voz das lições.
+     Se a fala não foi gravada com esse personagem (cena montada pela pessoa), usa outra voz do mesmo gênero e muda o tom */
   acha(l, g, partes) {
-    const ix = this.indice(), r = partes.map(t => ix.get(Voz.chave(l, g || 'f', t)) || ix.get(Voz.chave(l, (g || 'f')[0], t)));
-    return r.every(Boolean) ? r : null;
+    const ix = this.indice(), q = ELENCO[g], gen = q ? q.g : 'f', vozes = q ? [g, gen, 'alex' + gen, ...Object.keys(ELENCO).filter(k => ELENCO[k].g == gen)] : ['f'];
+    for (const v of vozes) { const r = partes.map(t => ix.get(Voz.chave(l, v, t))); if (r.every(Boolean)) { r.tom = v == g || !q ? 1 : q.tom; return r; } }
+    return null;
   },
   busca(p) { return this.pac[p] ||= fetch(SONS[p].a).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(e => { delete this.pac[p]; throw e; }); },
   libera() {
@@ -24,10 +26,18 @@ const Som = {
     this.el.src = this.vazio ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(SILENCIO), c => c.charCodeAt(0))], { type: 'audio/mpeg' }));
     this.el.play().then(() => { this.solto = true; }, e => { if (e?.name == 'AbortError') this.solto = true; });
   },
+  /* volume da fala, 50 vezes por segundo, para a boca dos personagens */
+  async mede(buf) {
+    this.env = null; try {
+      const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, a = await new Promise((ok, no) => new O(1, 1, 24000).decodeAudioData(buf, ok, no)), d = a.getChannelData(0), n = Math.floor(a.sampleRate / 50), e = [];
+      for (let i = 0; i + n <= d.length; i += n) { let s = 0; for (let k = i; k < i + n; k += 2) s += d[k] * d[k]; e.push(Math.sqrt(s * 2 / n)); }
+      const m = [...e].sort((x, y) => x - y)[Math.floor(e.length * .93)] || 1; this.env = e.map(x => Math.min(1, x / m));
+    } catch {}
+  },
   async toca(es, vel, vale, aoComecar) {
     const bs = await Promise.all(es.map(([p, o, n]) => this.busca(p).then(b => new Uint8Array(b, o, n)))); if (!vale()) return;
-    const a = this.el; URL.revokeObjectURL(this.url); this.url = URL.createObjectURL(new Blob(bs, { type: 'audio/mpeg' }));
-    await new Promise((ok, erro) => { a.onended = ok; a.onerror = erro; a.src = this.url; a.defaultPlaybackRate = a.playbackRate = vel; a.play().then(() => { this.solto = true; aoComecar?.(); }, erro); });
+    const a = this.el, blob = new Blob(bs, { type: 'audio/mpeg' }); URL.revokeObjectURL(this.url); this.url = URL.createObjectURL(blob); this.env = null; blob.arrayBuffer().then(b => this.mede(b));
+    await new Promise((ok, erro) => { a.onended = ok; a.onerror = erro; a.src = this.url; a.preservesPitch = a.webkitPreservesPitch = es.tom == 1 || !es.tom; a.defaultPlaybackRate = a.playbackRate = vel * (es.tom || 1); a.play().then(() => { this.solto = true; aoComecar?.(); }, erro); });
   }
 };
 const SILENCIO = '//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
@@ -59,8 +69,13 @@ const Voz = {
     return { v: g && vs.find(v => (g == 'm' ? homem : mulher).test(v.name)) || vs[0], certo: g && vs.some(v => (g == 'm' ? homem : mulher).test(v.name)) };
   },
   limpa(t) { return t.replace(/\.\.\./g, ' ').replace(/[()«»]/g, '').replace(/\u00a0/g, ' ').trim(); },
-  /* código da fala: idioma, voz (f, m, f2, m2) e texto */
+  /* código da fala: idioma, voz (personagem, ou f e m para as gerais) e texto */
   chave(l, g, t) { let h = 2166136261; for (const c of new TextEncoder().encode(`${l}|${g}|${this.limpa(t)}`)) h = Math.imul(h ^ c, 16777619); return (h >>> 0).toString(36); },
+  /* em que ponto da fala estamos (p, de 0 a 1) e o volume agora (v) */
+  compasso() {
+    const e = Som.el; if (this.ritmo?.som) { const t = e.currentTime, d = e.duration; if (!(d > 0) || e.paused) return { p: 0, v: 0 }; return { p: t / d, v: Som.env ? Som.env[Math.floor(t * 50)] || 0 : .5 }; }
+    if (!this.ritmo) return { p: 0, v: 0 }; const t = performance.now() - this.ritmo.de; return { p: Math.min(1, t / this.ritmo.dur), v: .5 + .5 * Math.sin(t / 48) * Math.sin(t / 131) };
+  },
   /* deixa baixando o áudio que vai ser usado logo em seguida */
   adianta(l, falas) { if (this.preferClaude) return; for (const [g, t] of falas) Som.acha(l, g, [t])?.forEach(([p]) => Som.busca(p).catch(() => {})); },
   parar() {
@@ -72,7 +87,7 @@ const Voz = {
   /* resolve true quando terminou de falar, false se foi interrompida e null se não há como falar.
      partes: a mesma fala em pedaços, para juntar gravações (preços e trens) */
   async falar(texto, l, op = {}) {
-    this.parar(); const { g = '', partes = [texto] } = op, es = !this.preferClaude && Som.acha(l, g, partes);
+    this.parar(); this.ritmo = null; const { g = '', partes = [texto] } = op, es = !this.preferClaude && Som.acha(l, g, partes);
     let r = es ? await this.grava(es, op) : null;
     if (r === null) r = await this.sintetiza(texto, l, op);
     if (r === null && !es && S.cfg.nome) { const alex = Som.acha(l, g, [texto.replaceAll(S.cfg.nome, 'Alex')]); if (alex) r = await this.grava(alex, op); }
@@ -83,11 +98,11 @@ const Voz = {
     return new Promise(ok => {
       let feito = false; const fim = r => { if (feito) return; feito = true; clearTimeout(limite); if (this._fim === fim) this._fim = null; ok(r); };
       this._fim = fim; const limite = setTimeout(() => { try { Som.el.pause(); } catch {} fim(null); }, 25000);
-      Som.toca(es, vel, () => !feito, aoComecar).then(() => fim(true), () => fim(null));
+      this.ritmo = { som: 1 }; Som.toca(es, vel, () => !feito, aoComecar).then(() => fim(true), () => fim(null));
     });
   },
   sintetiza(texto, l, { vel = 1, g = '', aoComecar } = {}) {
-    const dois = g[1] == '2'; g = g[0] || ''; texto = this.limpa(texto);
+    const quem = ELENCO[g], tom = quem?.tom || 1, dois = tom < .95; g = quem ? quem.g : g; texto = this.limpa(texto); const fala = aoComecar; aoComecar = () => { this.ritmo = { de: performance.now(), dur: texto.length * 68 / vel + 150, som: 0 }; fala?.(); };
     return new Promise(ok => {
       let feito = false; const fim = r => { if (feito) return; feito = true; clearTimeout(limite); if (this._fim === fim) this._fim = null; ok(r); };
       this._fim = fim;
@@ -100,7 +115,7 @@ const Voz = {
       if (this.claude && (this.preferClaude || !this.local(l))) return peloClaude();
       if (!this.local(l)) return fim(null);
       const u = this._u = new SpeechSynthesisUtterance(texto), e = this.escolhe(l, g);
-      u.lang = LOC[l]; if (e.v) u.voice = e.v; u.rate = vel; u.pitch = (!g || e.certo ? 1 : g == 'm' ? .72 : 1.22) * (dois ? .88 : 1);
+      u.lang = LOC[l]; if (e.v) u.voice = e.v; u.rate = vel; u.pitch = (!g || e.certo ? 1 : g == 'm' ? .72 : 1.22) * tom;
       let comecou = false; const vigia = setTimeout(() => { if (!comecou && !feito) { this.mudo = !this.vozes.length; try { speechSynthesis.cancel(); } catch {} this.claude ? peloClaude() : fim(null); } }, 3500);
       u.onstart = () => { comecou = this.solta = true; clearTimeout(vigia); aoComecar?.(); };
       u.onend = () => { clearTimeout(vigia); fim(true); };
