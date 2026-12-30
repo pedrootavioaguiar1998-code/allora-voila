@@ -39,8 +39,8 @@ KOKORO = 'af_alloy af_aoede af_bella af_heart af_jessica af_kore af_nicole af_no
 # Cuidado ao trocar: modelos Piper "low" de francês não têm vogal nasal, e "vin" sai como "vais". Depois vêm o ritmo e o tom (<1 = mais grave).
 # O ritmo já é o que se ouve no app na velocidade "tranquila": lá o som toca sem ser esticado, que é quando sai mais nítido.
 ELENCO = {
-    'fr': {'f': ('siwis', .69, 1), 'm': ('upmc:1', .72, 1),
-           'lia': ('upmc:0', .66, 1), 'camille': ({'ff_siwis': .6, 'bf_isabella': .4}, .84, .98), 'nadia': ({'ff_siwis': .45, 'ef_dora': .55}, .79, .97), 'ines': ({'ff_siwis': .5, 'af_heart': .5}, .79, 1.1), 'morel': ({'ff_siwis': .5, 'af_kore': .5}, .73, .88), 'alexf': ({'ff_siwis': .5, 'if_sara': .5}, .81, 1.05),
+    'fr': {'f': ('siwis', .69, 1), 'm': ('upmc:1', .67, 1),
+           'lia': ('upmc:0', .56, 1), 'camille': ({'ff_siwis': .6, 'bf_isabella': .4}, .84, .98), 'nadia': ({'ff_siwis': .45, 'ef_dora': .55}, .79, .97), 'ines': ({'ff_siwis': .5, 'af_heart': .5}, .79, 1.1), 'morel': ({'ff_siwis': .5, 'af_kore': .5}, .73, .88), 'alexf': ({'ff_siwis': .5, 'if_sara': .5}, .81, 1.05),
            'theo': ('upmc:1', .66, 1.12), 'luc': ('upmc:1', .67, .94), 'marc': ({'ff_siwis': .5, 'am_onyx': .5}, .76, .82), 'paul': ({'ff_siwis': .5, 'bm_daniel': .5}, .69, .78), 'hugo': ({'ff_siwis': .42, 'em_alex': .58}, .78, .92), 'alexm': ({'ff_siwis': .42, 'pm_alex': .58}, .78, .84)},
     'it': {'f': ({'if_sara': 1}, .8, 1), 'm': ({'im_nicola': 1}, .83, 1),
            'lia': ({'if_sara': .6, 'pf_dora': .4}, .8, 1.05), 'camille': ({'if_sara': 1}, .76, .95), 'nadia': ({'if_sara': .5, 'ef_dora': .5}, .78, .92), 'ines': ({'if_sara': .55, 'af_heart': .45}, .8, .98), 'morel': ({'if_sara': .5, 'af_kore': .5}, .75, .86), 'alexf': ({'if_sara': .5, 'bf_isabella': .5}, .83, 1.08),
@@ -103,14 +103,18 @@ def ajuste(l, q):
 def aclara(a, sr, db):
     x = np.fft.rfft(a, len(a) + sr // 4); f = np.fft.rfftfreq(len(a) + sr // 4, 1 / sr); return np.fft.irfft(x * 10 ** (np.interp(np.log(np.maximum(f, 20)), np.log(FAIXAS), db) / 20))[:len(a)]
 
-def gera(motor, d, voz, vel, piper):
+def estica(a, sr, v):
+    return np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-af', f'rubberband=tempo={v:.4f}:transients=crisp:pitchq=quality', '-f', 'f32le', '-'], input=np.asarray(a, np.float32).tobytes(), capture_output=True, check=True).stdout, np.float32).copy()
+
+# O Kokoro tropeça na vogal do começo quando fala devagar ("otto" vira "notto"). Com alonga=1.25 ele fala em ritmo natural e o som é alongado depois.
+def gera(motor, d, voz, vel, piper, alonga=1):
     """áudio da fala. As vozes Piper emendam uma frase na outra, então cada frase é gerada à parte e a pausa entra aqui"""
-    fr = re.findall(r'[^.!?]+[.!?]+\s*', d + ' ') if piper else [d]; som = []
+    fr = re.split(r'(?<=[.!?])\s+(?=\w)', d.strip()) if piper else [d]; som = []
     for i, x in enumerate(fr):
-        r = motor.generate(x.strip(), sid=voz, speed=vel)
-        if not len(r.samples): return None, 0
+        r = motor.generate(x.strip(), sid=voz, speed=vel * alonga)
+        if not len(r.samples) or np.abs(r.samples).max() < .02: return None, 0  # saiu mudo
         a = apara(np.array(r.samples, dtype=np.float32), r.sample_rate); som += [a, np.zeros(int(.22 * r.sample_rate), np.float32)] if i < len(fr) - 1 else [a]
-    return apara(np.concatenate(som), r.sample_rate), r.sample_rate
+    a = apara(np.concatenate(som), r.sample_rate); return (a if alonga == 1 else apara(estica(a, r.sample_rate, 1 / alonga), r.sample_rate)), r.sample_rate
 
 def salva(a, sr, tom, mp3):
     """muda o tom só pela taxa, sem esticar o som; comprime de leve, deixa todas as falas no mesmo volume e grava o MP3"""
@@ -127,8 +131,9 @@ for x in falas:
     l, t = x['l'], x['t']; dito = t if t[-1] in '.!?,' else t + '.'; motor, voz, vel, tom = voz_de(l, x['g']); melhor = None
     curto = [t[0].upper() + t[1:] + ' !'] if len(t) < 9 and t[-1] not in '.!?,' else []
     db = ajuste(l, x['g'])
-    for n, (d, k) in enumerate([(dito, 1), *((c, 1) for c in curto), (dito, .92), (dito, 1.12), (dito, .84)]):
-        a, sr = gera(motor, d, voz, vel / tom * k, isinstance(ELENCO[l][x['g']][0], str))
+    piper_ = isinstance(ELENCO[l][x['g']][0], str); z = 1 if piper_ else 1.25
+    for n, (d, k, e) in enumerate([(dito, 1, z), *((c, 1, z) for c in curto), (dito, .92 if piper_ else 1, 1), (dito, 1.12, z), (dito, .84, z)]):
+        a, sr = gera(motor, d, voz, vel / tom * k, piper_, e)
         if a is None: continue
         a = aclara(a, round(sr * tom), db); s, ouvido = nota(a, round(sr * tom), t, l)
         if melhor is None or s > melhor[0] + .03: melhor = (s, ouvido, a, sr, n)
