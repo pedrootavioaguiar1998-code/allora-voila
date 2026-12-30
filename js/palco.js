@@ -17,6 +17,10 @@ function cenaNovela(n, l) {
   return { titulo: `${n}. ${c.t}`, resumo: c.r, s: c.s, a: c.a, b: c.b, na: ELENCO[c.a][l], nb: ELENCO[c.b][l], atende: atendeNov(c), sem: (n - 1) % 4, lang: l, linhas: linhasDe(c.l, l, ELENCO[c.a].g, ELENCO[c.b].g), perg: perguntasDe(c.q), chave: ['nov', n] };
 }
 
+/* voz de cada pessoa; quando as duas têm o mesmo gênero, a segunda usa a voz alternativa */
+const vozDe = (c, q) => { const a = ELENCO[c.a].g, b = ELENCO[c.b].g; return q == 'A' ? a : b + (a == b ? '2' : ''); };
+const adiantaCena = c => Voz.adianta(c.lang, c.linhas.map(x => [vozDe(c, x.q), x.t]));
+
 class Palco {
   constructor(el, c) {
     const [f, p, xa, xb, yb] = cenario(c.s, c.lang, c.atende, c.sem); this.c = c; this.x = { A: xa, B: xb }; this.el = el;
@@ -36,16 +40,16 @@ class Palco {
     const o = ln.q == 'A' ? 'B' : 'A'; if (ln.obj) this.objeto(ln.q, ln.obj);
     this.camera(ln.q); this.at[ln.q].classList.add('fala'); this.at[o].classList.add('escuta');
     this.bal.hidden = false; this.bal.className = 'fala-b ' + ln.q; this.bal.style.left = Math.max(10, Math.min(84, this.x[ln.q] / 8 + (ln.q == 'A' ? 5 : -5))) + '%';
-    let ok = false;
-    if (Voz.tem(this.c.lang) && !semVoz) ok = await Voz.falar(ln.t, this.c.lang, { vel, g: ELENCO[this.c[ln.q.toLowerCase()]].g });
-    if (!ok && (!Voz.tem(this.c.lang) || semVoz)) { await espera(1100 + ln.t.length * 62 / vel); ok = true; }
+    let ok = null;
+    if (Voz.tem(this.c.lang) && !semVoz) ok = await Voz.falar(ln.t, this.c.lang, { vel, g: vozDe(this.c, ln.q) });
+    if (ok === null) { this.semSom?.(ln); await espera(1100 + ln.t.length * 62 / vel); ok = true; }
     this.fim(); return ok;
   }
 }
 
 /* ---------- assistir e entender ---------- */
 function assistir(c) {
-  const l = c.lang; checaVoz(l);
+  const l = c.lang; checaVoz(l); adiantaCena(c);
   const est = { i: 0, tk: 0, toca: false, leg: Voz.tem(l) ? 0 : 1, vel: S.cfg.vel, fase: 'pronto' };
   const d = tela('cine', `<header class="cab-l"><button class="ico" data-a="fechar" aria-label="Fechar">${ic('x')}</button><b>${esc(c.titulo)}</b></header>
     <div class="cine-c"><div class="palco"></div><div class="legenda" aria-live="polite"></div>
@@ -54,6 +58,7 @@ function assistir(c) {
   const P = new Palco($('.palco', d), c), leg = $('.legenda', d), ab = $('.abaixo', d); let entrou = false;
   const legenda = ln => { leg.innerHTML = !ln ? '' : est.leg ? `<b>${esc(ln.q == 'A' ? c.na : c.nb)}</b><p lang="${l}">${esc(ln.t)}</p>${est.leg == 2 ? `<small>${esc(ln.pt)}</small>` : ''}` : `<b>${esc(ln.q == 'A' ? c.na : c.nb)}</b><p class="oc">está falando...</p>`; };
   const botoes = () => { $('#c-play', d).innerHTML = est.toca ? ic('pausa') + 'Pausar' : ic('play') + (est.fase == 'pronto' ? 'Assistir' : est.i > 0 && est.i < c.linhas.length ? 'Continuar' : 'Ver de novo'); $('#c-leg', d).innerHTML = ic('leg') + ['Sem legenda', 'Legenda', 'Legenda + tradução'][est.leg]; $('#c-vel', d).textContent = est.vel < .85 ? 'Devagar' : est.vel > .95 ? 'Normal' : 'Tranquila'; };
+  P.semSom = ln => { if (!est.leg) { est.leg = 1; legenda(ln); botoes(); } };
   async function roda() {
     const tk = ++est.tk; est.toca = true; if (est.fase == 'pronto') est.fase = 'vendo'; if (est.i >= c.linhas.length) est.i = 0; botoes(); if (est.fase == 'vendo') ab.innerHTML = '';
     if (!entrou) { entrou = true; await P.entra(); if (tk != est.tk) return; await espera(250); }
@@ -116,7 +121,7 @@ const erroIA = e => e?.code == 'not_granted' ? 'Sem permissão para usar o Claud
 function papel(n, l) {
   const c = cenaDoDia(n, l), feito = S.dia[l][n]?.c || 0; checaVoz(l);
   const NV = [['Escolher', 'Três opções, você toca na certa'], ['Montar', 'As palavras estão embaralhadas'], ['Falar', 'Só a dica em português, você fala ou escreve']];
-  let nivel = Math.min(3, feito + 1), tk = 0, erros = 0;
+  adiantaCena(c); let nivel = Math.min(3, feito + 1), tk = 0, erros = 0;
   const d = tela('cine', `<header class="cab-l"><button class="ico" data-a="fechar" aria-label="Fechar">${ic('x')}</button><b>${esc(c.titulo)}</b></header><div class="cine-c"><div class="palco"></div><div class="legenda" aria-live="polite"></div><div class="abaixo"></div></div>`, () => { tk++; });
   d.dataset.lang = l; const P = new Palco($('.palco', d), c), leg = $('.legenda', d), ab = $('.abaixo', d); P.ja();
   ab.innerHTML = `<p class="lar">Você contracena com ${esc(c.nb)}, ${esc(c.papel)}. Como quer responder?</p><div class="niveis">${NV.map(([t, s], i) => `<button class="op" data-n="${i + 1}"><b>${t}</b><small>${s}</small><em class="est3">${faz(3, k => ic('estrela', k <= i ? 'cheia' : ''))}</em></button>`).join('')}</div>`;

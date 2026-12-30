@@ -65,6 +65,7 @@ function prepara() {
 }
 const doDia = n => IDS.filter(i => i.startsWith(n + '.'));
 const L = () => S.cfg.lang;
+const adiantaFrases = (l, ids) => Voz.adianta(l, ids.filter(id => F[l][id]).map(id => ['f', F[l][id].t]));
 const diz = (id, l = L(), lento) => Voz.falar(F[l][id].t, l, { vel: lento ? .6 : S.cfg.vel });
 
 /* ---------- repetição espaçada ---------- */
@@ -128,9 +129,9 @@ const VISTAS = {
         <label>Você fala de si no<select id="cfg-gen"><option value="m"${c.gen != 'f' ? ' selected' : ''}>masculino (obrigado)</option><option value="f"${c.gen == 'f' ? ' selected' : ''}>feminino (obrigada)</option></select></label>
         <label>Data da viagem<input id="cfg-viagem" type="date" value="${esc(c.viagem)}"></label>
         <label>Velocidade da fala<select id="cfg-vel">${[[.7, 'bem devagar'], [.8, 'devagar'], [.9, 'tranquila'], [1, 'normal'], [1.15, 'rápida']].map(([v, t]) => `<option value="${v}"${c.vel == v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-        ${Voz.claude ? `<label>Voz<select id="cfg-voz"><option value="auto"${c.voz != 'claude' ? ' selected' : ''}>do aparelho</option><option value="claude"${c.voz == 'claude' ? ' selected' : ''}>do Claude</option></select></label>` : ''}
+        ${Voz.claude ? `<label>Voz<select id="cfg-voz"><option value="auto"${c.voz != 'claude' ? ' selected' : ''}>gravada</option><option value="claude"${c.voz == 'claude' ? ' selected' : ''}>do Claude</option></select></label>` : ''}
         <label class="lig"><input id="cfg-pron" type="checkbox"${c.pron ? ' checked' : ''}> Mostrar como se lê</label><label class="lig"><input id="cfg-som" type="checkbox"${c.som ? ' checked' : ''}> Sons de acerto e erro</label></form>
-        <div class="acoes"><button class="bot claro" data-a="testaVoz">${ic('som')}Testar a voz</button><button class="bot claro" data-a="copiar">${ic('copia')}Copiar meu progresso</button><button class="bot claro" data-a="colar">Colar progresso de outro aparelho</button><button class="bot claro" data-a="zerar">Apagar tudo</button></div><div id="aj-extra"></div></section>
+        <div class="acoes"><button class="bot claro" data-a="testaVoz">${ic('som')}Testar a voz</button>${'serviceWorker' in navigator && navigator.serviceWorker.controller ? `<button class="bot claro" data-a="baixar">${ic('som')}Baixar o áudio para usar sem internet</button>` : ''}<button class="bot claro" data-a="copiar">${ic('copia')}Copiar meu progresso</button><button class="bot claro" data-a="colar">Colar progresso de outro aparelho</button><button class="bot claro" data-a="zerar">Apagar tudo</button></div><div id="aj-extra"></div></section>
       <section class="faixa leg"><h2>Como ler a pronúncia</h2><dl><dt>ü</dt><dd>boca de “u”, som de “i” (francês: tu, salut)</dd><dt>ö</dt><dd>boca de “o”, som de “ê” (je, deux)</dd><dt>ã ẽ õ</dt><dd>nasais, sem fechar com “m” no fim</dd><dt>r francês</dt><dd>raspado na garganta, como o “rr” carioca</dd><dt>MAIÚSCULA</dt><dd>sílaba forte em italiano; no francês a força fica sempre no fim</dd><dt>caf-FÉ</dt><dd>consoante dobrada em italiano: demore um pouco nela</dd></dl></section>`;
   }
 };
@@ -216,6 +217,7 @@ function mostraPasso() {
   const s = ses; if (!s) return; if (s.i >= s.q.length) return fimLicao();
   guardaSes(); Voz.parar();
   const p = s.q[s.i], l = s.lang, x = p.id && F[l][p.id], mudo = !Voz.tem(l);
+  adiantaFrases(l, s.q.slice(s.i, s.i + 6).map(q => q.id));
   let h = '', liga = () => {};
   if (p.k == 'apre') {
     const o = F[OUTRO[l]][p.id];
@@ -301,7 +303,13 @@ const A = {
   fav(v, el) { S.fav[v] = S.fav[v] ? 0 : 1; salva(); el.outerHTML = `<button class="ico${S.fav[v] ? ' on' : ''}" data-a="fav" data-v="${v}" aria-label="Favorita" aria-pressed="${!!S.fav[v]}">${ic('estrela', S.fav[v] ? 'cheia' : '')}</button>`; },
   mostrar(v) { const x = F[L()][v]; const d = tela('grande', `<button class="ico" data-a="fechar" aria-label="Fechar">${ic('x')}</button><div><p lang="${L()}">${esc(x.t)}</p><small>${esc(x.pt)}</small>${botSom(v)}</div>`); $('.ico', d).focus(); },
   grupo(v) { aberto = v; busca = ''; pinta(); $(`[data-g="${v}"]`)?.scrollIntoView({ block: 'start' }); },
-  testaVoz() { const l = L(); checaVoz.ok = 0; checaVoz(l); Voz.falar(l == 'fr' ? 'Bonjour ! Bienvenue en France.' : 'Buongiorno! Benvenuti in Italia.', l, { vel: S.cfg.vel }); },
+  testaVoz() { const l = L(); checaVoz.ok = 0; checaVoz(l); Voz.falar(TESTE[l], l, { vel: S.cfg.vel }).then(r => { if (r) avisa('A voz tocou. Se não ouviu, aumente o volume com os botões laterais durante a fala e veja se não há fone Bluetooth ligado.', 9000); }); },
+  /* guarda todos os pacotes de fala no aparelho; o sw.js fica com a cópia */
+  async baixar(_, el) {
+    const ps = Object.values(SONS), total = ps.reduce((n, p) => n + p.n, 0); let feito = 0; el.disabled = true;
+    try { for (const p of ps) { el.textContent = `Baixando ${Math.round(feito / total * 100)}% de ${Math.round(total / 1e6)} MB`; const r = await fetch(p.a); if (!r.ok) throw r.status; await r.arrayBuffer(); feito += p.n; } el.textContent = 'Áudio guardado no aparelho'; }
+    catch { el.disabled = false; el.textContent = 'Parou no meio. Tocar para continuar'; }
+  },
   async copiar() { const t = 'BC1:' + btoa(unescape(encodeURIComponent(JSON.stringify(S)))); try { await navigator.clipboard.writeText(t); avisa('Progresso copiado. No outro aparelho, abra o Passaporte e toque em “Colar progresso”.'); } catch { $('#aj-extra').innerHTML = `<label class="campo">Copie este texto<textarea readonly rows="4">${t}</textarea></label>`; $('#aj-extra textarea').select(); } },
   colar() { $('#aj-extra').innerHTML = `<label class="campo">Cole aqui o texto copiado<textarea id="cola" rows="4"></textarea></label><button class="bot" data-a="importa">Juntar ao meu progresso</button>`; $('#cola').focus(); },
   importa() { try { const o = JSON.parse(decodeURIComponent(escape(atob($('#cola').value.trim().replace(/^BC1:/, ''))))); if (o.v != 1) throw 0; S = junta(S, o); salva(); prepara(); pinta(); avisa('Pronto, progresso juntado.'); } catch { avisa('Esse texto não é um progresso válido. Copie de novo no outro aparelho.'); } },
