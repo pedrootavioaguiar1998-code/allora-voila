@@ -160,8 +160,9 @@ function boca(a, l = 1, s = .5, r = 0) {
   const h = 3 + a * 13 * (1 - r * .12), c = y - s * 1.500, t = c + h, f = n => n.toFixed(1);
   return `<path d="M${f(x - w)} ${f(c)}Q${x} ${f(c - 2 - r * 4)} ${f(x + w)} ${f(c - s)}Q${f(x + w * .8)} ${f(t)} ${x} ${f(t)}T${f(x - w)} ${f(c)}Z" fill="#6b1626"/>` + (r < .5 ? `<path d="M${f(x - w * .72)} ${f(c - .4)}Q${x} ${f(c - 1.500)} ${f(x + w * .74)} ${f(c - s)}L${f(x + w * .55)} ${f(c + 2.800)}Q${x} ${f(c + 3.600)} ${f(x - w * .55)} ${f(c + 2.800)}Z" fill="#fff"/>` : '') + (a > .35 ? `<ellipse cx="${x}" cy="${f(t - 2.400)}" rx="${f(w * .46)}" ry="2.200" fill="#ff8b8b"/>` : '');
 }
+/* id do elenco, ou um objeto com a mesma forma (figurantes) */
 function pessoa(id) {
-  const p = ELENCO[id], som = c => `style="fill:color-mix(in srgb,${c} 80%,#20123c)"`, escuro = c => `color-mix(in srgb,${c} 82%,#20123c)`;
+  const p = ELENCO[id] || id, som = c => `style="fill:color-mix(in srgb,${c} 80%,#20123c)"`, escuro = c => `color-mix(in srgb,${c} 82%,#20123c)`;
   const cab = p.cab, clp = nid(), cl2 = nid(), velho = p.est == 'careca' || p.est == 'chanel', solto = p.est == 'longo' || p.est == 'chanel';
   const franja = cam('M-31-240C-40-294 34-302 37-258 24-268 4-272-8-266-18-261-22-252-23-240Z', cab);
   const E = {
@@ -177,7 +178,7 @@ function pessoa(id) {
   const braco = q => { const cor = q == 't' ? escuro(manga) : manga; return j('b' + q, `${q == 'f' ? '<path d="M3 2V38" stroke="#20123c26" stroke-width="24" stroke-linecap="round"/>' : ''}<path d="M0 0V37" style="stroke:${cor}" stroke-width="22" stroke-linecap="round"/>` + j('a' + q, `${q == 'f' ? '<path d="M3 1V23" stroke="#20123c26" stroke-width="21" stroke-linecap="round"/>' : ''}<path d="M0 0V22" style="stroke:${cor}" stroke-width="19" stroke-linecap="round"/>` + lin('M0 25V33', p.pele, 14) + mao(q) + (q == 'f' ? '<g transform="translate(0 42)"><g class="mao" data-j="obj"></g></g>' : ''))); };
   const pc = p.saia ? p.pele : p.baixo, gr = p.saia ? 15 : 24;
   const perna = q => { const cor = q == 't' ? escuro(pc) : pc; return j('c' + q, `<path d="M0 0V44" style="stroke:${cor}" stroke-width="${gr}" stroke-linecap="round"/>` + j('k' + q, `<path d="M0 0V42" style="stroke:${cor}" stroke-width="${gr - 2}" stroke-linecap="round"/><g transform="translate(0 44)"><g data-j="p${q}">${cam('M-11 10C-12-6 5-8 10 0 20 2 25 5 25 10Z', '#2a2230')}${ret(-11, 8, 36, 4, '#00000050', 2)}</g></g>`)); };
-  const olho = (x, r, n, cil) => `<g transform="translate(${x} -248)"><clipPath id="${n}"><ellipse rx="${r}" ry="${r + 1.600}"/></clipPath><g data-j="olho"><ellipse rx="${r}" ry="${r + 1.600}" fill="#fff"/><g clip-path="url(#${n})"><g data-j="pup" transform="translate(1.500 .5)"><circle r="4.200" fill="#2a1a20"/><circle cx="1.500" cy="-1.700" r="1.400" fill="#fff"/></g><path data-j="palp" d="M-10-22H10V-6.500H-10Z" style="fill:${escuro(p.pele)}"/></g>${lin(`M${-r} -2C${-r + 1}-${r + 3} ${r - 1}-${r + 3} ${r}-2`, '#2a1a20', p.g == 'f' ? 3 : 2)}${cil && p.g == 'f' ? lin(`M${1 - r}-4l-3.500-2.500`, '#2a1a20', 2) : ''}</g></g>`;
+  const olho = (x, r, n, cil) => `<g transform="translate(${x} -248)"><clipPath id="${n}"><ellipse rx="${r}" ry="${r + 1.600}"/></clipPath><g data-j="olho"><ellipse rx="${r}" ry="${r + 1.600}" fill="#fff"/><g clip-path="url(#${n})"><g data-j="pup" transform="translate(1.500 .5)"><circle r="4.200" fill="#2a1a20"/><circle cx="1.500" cy="-1.700" r="1.400" fill="#fff"/></g><path data-j="palp" d="M-10-22H10V-5H-10Z" style="fill:${escuro(p.pele)}"/></g>${lin(`M${-r} -2C${-r + 1}-${r + 3} ${r - 1}-${r + 3} ${r}-2`, '#2a1a20', p.g == 'f' ? 3 : 2)}${cil && p.g == 'f' ? lin(`M${1 - r}-4l-3.500-2.500`, '#2a1a20', 2) : ''}</g></g>`;
   const csob = p.est == 'careca' ? '#a9a5b0' : p.est == 'chanel' ? '#8f8b98' : cab, esp = p.g == 'f' ? 3 : 4;
   return `<ellipse data-j="sombra" cx="0" cy="2" rx="52" ry="8" fill="#00000026"/><g data-j="corpo">
   ${perna('t')}${perna('f')}<g data-j="tronco">

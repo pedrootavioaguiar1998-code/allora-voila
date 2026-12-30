@@ -66,7 +66,7 @@ const VOGAL = { a: [1, 1, 0], à: [1, 1, 0], â: [1, 1, 0], e: [.72, 1.1, 0], é
 class Boneco {
   constructor(el, id) {
     this.el = el; this.j = {}; for (const n of el.querySelectorAll('[data-j]')) (this.j[n.dataset.j] ||= []).push(n);
-    this.p = ELENCO[id]; this.v = { ...DESCANSO }; this.x = 0; this.passo = 0; this.emo = {}; this.gesto = null; this.fila = []; this.obj = ''; this.fase = Math.random() * 9;
+    this.p = ELENCO[id] || id; this.v = { ...DESCANSO }; this.x = 0; this.passo = 0; this.emo = {}; this.gesto = null; this.fila = []; this.obj = ''; this.fase = Math.random() * 9;
     this.prox = { pisca: 1 + Math.random() * 3, olha: 2, aceita: 1.5 }; this.pisca = 0; this.humor = {}; this.ultBoca = ''; this.maos = {}; this.nivel = 0;
   }
   faz(g, agora) { const d = GESTOS[g]; if (d) this.gesto = { f: d[1], ate: agora + d[0], de: agora }; }
@@ -77,7 +77,7 @@ class Boneco {
     if (ouve) { alvo.cb = 3; alvo.tr = 1.5; if (t > this.prox.aceita) { this.aceno = t; this.prox.aceita = t + 1.6 + Math.random() * 2.2; } const a = t - (this.aceno ?? -9); if (a < .7) alvo.cb += 6 * Math.sin(a / .7 * RAD); }
     if (this.gesto) { if (t < this.gesto.ate) Object.assign(alvo, this.gesto.f(t - this.gesto.de)); else this.gesto = null; }
     /* objeto na mão da frente manda na pose desse braço */
-    if (this.obj == 'mala') { alvo.bf = 12; alvo.af = 0; alvo.mf = 'punho'; } else if (this.obj == 'celular') { alvo.bf = -30; alvo.af = -140; alvo.mf = 'punho'; } else if (this.obj) { alvo.bf = -22; alvo.af = -66 + 2 * onda(w, 1.4); alvo.mf = 'punho'; if (this.goles && !fala && t > this.goles) { const g = t - this.goles; if (g < 1.5) { alvo.bf = -46; alvo.af = -112; alvo.cb = -8; } else this.goles = t + 5 + Math.random() * 5; } }
+    if (this.obj == 'mala') { alvo.bf = 12; alvo.af = 0; alvo.mf = 'punho'; } else if (this.obj == 'celular') { alvo.bf = 112; alvo.af = 108; alvo.mf = 'punho'; alvo.cb = (alvo.cb || 0) - 3; } else if (this.obj) { alvo.bf = -22; alvo.af = -66 + 2 * onda(w, 1.4); alvo.mf = 'punho'; if (this.goles && !fala && t > this.goles) { const g = t - this.goles; if (g < 1.5) { alvo.bf = -46; alvo.af = -112; alvo.cb = -8; } else this.goles = t + 5 + Math.random() * 5; } }
     /* respiração, balanço e ritmo da voz */
     alvo.y += .9 * onda(w, 1.9); alvo.tr += .8 * onda(w, .9); alvo.cb += .9 * onda(w, 1.1, 1);
     if (fala) { this.nivel += (b.a - this.nivel) * Math.min(1, dt * 7); alvo.cb += -5 * this.nivel + 2 * onda(w, 3.1); alvo.tr += 2.500 * this.nivel; alvo.sob += .7 * this.nivel; alvo.y -= 1.500 * this.nivel; }
@@ -102,7 +102,7 @@ class Boneco {
     this.poe('bt', `translate(0 ${n(-v.om)}) rotate(${n(bt)})`); this.poe('at', `rotate(${n(at)})`); this.poe('bf', `translate(0 ${n(-v.om)}) rotate(${n(bf)})`); this.poe('af', `rotate(${n(af)})`);
     this.poe('ct', `rotate(${n(ct)})`); this.poe('kt', `rotate(${n(kt)})`); this.poe('pt', `rotate(${n(pt)})`); this.poe('cf', `rotate(${n(cf)})`); this.poe('kf', `rotate(${n(kf)})`); this.poe('pf', `rotate(${n(pf)})`);
     /* o objeto fica sempre em pé */
-    if (this.obj) this.poe('obj', `rotate(${n(-(bf + af + v.tr) + (this.obj == 'celular' ? 18 : 0))}) translate(${this.obj == 'mala' ? '-4 -6' : '2 0'}) scale(${n(this.salto = Math.min(1, (this.salto ?? 1) + dt * 5))})`);
+    if (this.obj) this.poe('obj', `rotate(${n(-(bf + af + v.tr) + (this.obj == 'celular' ? 14 : 0))}) translate(${this.obj == 'mala' ? '-4 -6' : this.obj == 'celular' ? '6 -2' : '2 0'}) scale(${n(this.salto = Math.min(1, (this.salto ?? 1) + dt * 5))})`);
     this.mao('mt', v.mt); this.mao('mf', v.mf);
     this.poe('s1', `translate(0 ${n(-v.sob * 4 + v.ang * 1.500)}) rotate(${n(v.ang * 13)})`); this.poe('s2', `translate(0 ${n(-v.sob * 4 + v.ang * 1.500)}) rotate(${n(-v.ang * 13)})`);
     const ab = Math.max(.06, Math.min(1.25, v.ol) * (1 - fecha)); this.poe('olho', `scale(1 ${n(ab)})`); this.poe('pup', `translate(${n(v.gx)} ${n(v.gy)})`); this.poe('palp', `translate(0 ${n((1 - Math.min(1, v.ol)) * 8 - (v.ol > 1 ? 6 : 0) - v.sob * 1.200)})`);

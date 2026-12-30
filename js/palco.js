@@ -49,11 +49,12 @@ class Palco {
   /* quem passa ao fundo, e pássaros */
   vida(t, dt) {
     if (!this.pa && t > (this.pa0 ??= t + 2.5)) {
-      const fora = [this.c.a, this.c.b, 'alexm', 'alexf'], id = sorteia(Object.keys(ELENCO).filter(k => !fora.includes(k) && !ELENCO[k].avental && !ELENCO[k].jaleco), 1)[0], ida = Math.random() < .5;
-      this.passa.innerHTML = `<g transform="translate(${ida ? -70 : 870} 396) scale(${ida ? .74 : -.74} .74)">${pessoa(id)}</g><g class="aves">${faz(3, i => `<path d="M0 0q5-7 10 0q5-7 10 0" transform="translate(${i * 34} ${(i % 2) * 14})" fill="none" stroke="#33303f" stroke-width="2.500" stroke-linecap="round"/>`)}</g>`;
+      /* figurante: roupa apagada e tamanho menor, para não roubar a cena */
+      const um = a => sorteia(a, 1)[0], g = um(['f', 'm']), id = { g, est: um(g == 'f' ? ['longo', 'coque', 'curto', 'chanel'] : ['curto', 'cacheado', 'careca']), pele: um(['#e8c4a2', '#c99a74', '#9b6b4d', '#7a5340']), cab: um(['#4a3f45', '#6b5650', '#8a7466', '#a39a9c']), cor: um(['#8d9bb5', '#a58f9f', '#93a596', '#b5a488', '#7f8fa0']), baixo: um(['#5b6076', '#6a6470', '#59636b']), saia: g == 'f' && Math.random() < .4 }, ida = Math.random() < .5;
+      this.passa.innerHTML = `<g transform="translate(${ida ? -60 : 860} 388) scale(${ida ? .6 : -.6} .6)">${pessoa(id)}</g><g class="aves">${faz(3, i => `<path d="M0 0q5-7 10 0q5-7 10 0" transform="translate(${i * 34} ${(i % 2) * 14})" fill="none" stroke="#33303f" stroke-width="2.500" stroke-linecap="round"/>`)}</g>`;
       this.pa = new Boneco(this.passa.firstChild, id); this.pa.v.so = .6;
     }
-    if (this.pa) { const m = this.pa; m.x += 78 * dt / .74; m.passo += 78 / .74 * dt * .058; m.quadro(t, dt, { boca: this.bo, anda: 1 }); if (m.x > 1290) { this.pa = null; this.pa0 = t + 3 + Math.random() * 5; this.passa.innerHTML = ''; } }
+    if (this.pa) { const m = this.pa; m.x += 66 * dt / .6; m.passo += 66 / .6 * dt * .058; m.quadro(t, dt, { boca: this.bo, anda: 1 }); if (m.x > 1560) { this.pa = null; this.pa0 = t + 3 + Math.random() * 5; this.passa.innerHTML = ''; } }
   }
   /* abertura da boca agora: volume do áudio + letra que está sendo dita */
   boca(dt) {
@@ -78,7 +79,7 @@ class Palco {
   final() { this.camera(); for (const q of ['A', 'B']) { const m = this.b[q]; m.humor = { so: 1 }; m.faz('aceno', this.t + (q == 'B' ? .001 : 0)); } }
   /* resolve true se a fala chegou ao fim */
   async fala(ln, { vel = S.cfg.vel, semVoz } = {}) {
-    const o = ln.q == 'A' ? 'B' : 'A', n = this.n++, m = this.b[ln.q]; if (ln.obj) this.objeto(ln.q, ln.obj);
+    const o = ln.q == 'A' ? 'B' : 'A', n = this.n++, m = this.b[ln.q]; if (ln.obj) this.objeto(ln.q, ln.obj); if (this.c.s == 'fone') this.objeto(o, 'celular');
     this.letras = [...ln.t.toLowerCase().replace(/eau|au/g, 'o').replace(/ou/g, 'u').replace(/[^\p{L}]/gu, '')]; if (!this.letras.length) this.letras = ['a'];
     m.emo = emocao(ln.pt || ''); const e = m.emo; this.b[o].emo = { so: (e.so ?? .5) > .8 ? .8 : .4, sob: e.ol > 1 ? 1 : .2, ang: e.ang < 0 ? -.5 : 0 };
     this.rot = roteiroDe(ln.pt || ln.t, this.c.lang); this.p = 0; this.camera(n ? ln.q : 'dois', n % 3 == 2 || /\?|!/.test(ln.t) && n % 2); this.quem = ln.q;
